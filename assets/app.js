@@ -486,7 +486,7 @@
     const C = { bg: "#ebe47c", li: "#f9f4bd", mid: "#9c9d3e", ink: "#2a2b20" };
     const FONT = '"Press Start 2P", ui-monospace, monospace';
     const HOUR_LEN = 16; // seconds per in-game hour
-    const hooks = { lemon: null, over: null };
+    const hooks = { start: null, lemon: null, over: null };
     const spr = (rows, map) => {
       const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length;
       const x = c.getContext("2d");
@@ -570,6 +570,7 @@
       hourIdx = 0; maxHour = 0; midnight = null; say("20H", "LA SOIREE COMMENCE", 90);
       $("#hof-form").hidden = true; $("#g-led").classList.add("on");
       Snd.play("start"); buzz(10); kick();
+      hooks.start?.();
     }
     function over() {
       st = "over"; overT = 0; $("#g-led").classList.remove("on");
@@ -774,7 +775,7 @@
       box(16, 30, W - 32, 78);
       if (frame % 40 < 28) text("GAME OVER", W / 2, 38);
       text("SCORE " + String(score).padStart(5, "0"), W / 2, 54);
-      text("TENU JUSQU'A " + hourLabel(maxHour), W / 2, 68, 8, "center", C.mid);
+      text("JUSQU'A " + hourLabel(maxHour), W / 2, 68, 8, "center", C.mid);
       if (score > 0 && score >= best()) text("RECORD !", W / 2, 80, 8, "center", frame % 20 < 10 ? C.ink : C.mid);
       if (overT > 45) text("A : REJOUER", W / 2, 94);
     }
@@ -887,24 +888,31 @@
     return { connect, hooks, say: (t, s, d) => { say(t, s, d); Snd.play("loaded"); }, playing: () => st === "play" };
   })();
 
-  /* ---------- GATE: the party loads while you squeeze ---------- */
+  /* ---------- GATE: the party loads while you play ---------- */
   const Gate = (() => {
-    const GOAL = 10;
+    const CELLS = 10;
     const gate = $("#gate"), main = $("main"), cons = $("#console"), home = $("#console-slot");
-    let count = 0, fails = 0, open = !gate.hidden, done = false;
-    const cells = $("#load-cells"), pct = $("#load-pct"), bar = $("#loader"), enter = $("#gate-enter"), mercy = $("#gate-mercy");
-    for (let i = 0; i < GOAL; i++) cells.append(el("i", {}));
+    let count = 0, open = !gate.hidden, done = false, playing = false;
+    const cells = $("#load-cells"), pct = $("#load-pct"), bar = $("#loader"), enter = $("#gate-enter");
+    for (let i = 0; i < CELLS; i++) cells.append(el("i", {}));
     function paint(popIdx) {
-      [...cells.children].forEach((c, i) => { c.classList.toggle("on", i < count); if (i === popIdx) { c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); } });
-      const p = Math.round(count / GOAL * 100);
+      const lit = done ? CELLS : Math.min(CELLS - 1, count);
+      [...cells.children].forEach((c, i) => { c.classList.toggle("on", i < lit); if (i === popIdx) { c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); } });
+      const p = done ? 100 : Math.min(90, count * 9);
       pct.textContent = p + " %"; bar.setAttribute("aria-valuenow", p);
-      $("#load-msg").textContent = count >= GOAL ? "Soirée chargée ! Termine ta partie ou entre maintenant." : count === 0 ? "Attrape des citrons pour charger la soirée" : `Encore ${GOAL - count} citron${GOAL - count > 1 ? "s" : ""}…`;
+      $("#load-msg").textContent = done ? "Soirée chargée ! Entre, ou rejoue pour le Hall of fame."
+        : playing ? (count ? "Chaque citron fait avancer le chargement…" : "La soirée charge pendant que tu joues…")
+        : "Lance une partie pour charger la soirée";
     }
     function ready() {
       if (done) return; done = true;
-      enter.hidden = false; mercy.hidden = true;
-      Arcade.say("SOIREE", "CHARGEE 100%", 120);
-      FX.at(bar, { n: 60, kind: "party", power: 1.2 }); buzz([20, 40, 20, 40, 60]);
+      const from = Math.min(CELLS - 1, count);
+      for (let i = from; i < CELLS; i++) setTimeout(() => paint(i), (i - from) * 70);
+      paint();
+      setTimeout(() => {
+        enter.hidden = false;
+        FX.at(bar, { n: 60, kind: "party", power: 1.2 }); buzz([20, 40, 20, 40, 60]);
+      }, (CELLS - from) * 70 + 150);
     }
     function unlock(animated = true) {
       if (!open) return; open = false;
@@ -925,10 +933,10 @@
       main.inert = true; main.setAttribute("aria-hidden", "true");
       $("#gate-console").append(cons);
       paint();
-      Arcade.hooks.lemon = () => { if (count < GOAL) { count++; paint(count - 1); if (count >= GOAL) ready(); } };
-      Arcade.hooks.over = () => { if (!done) { fails++; if (fails >= 4) mercy.hidden = false; } };
+      Arcade.hooks.start = () => { playing = true; if (!done) paint(); };
+      Arcade.hooks.lemon = () => { if (!done && count < CELLS - 1) { count++; paint(count - 1); } };
+      Arcade.hooks.over = () => { playing = false; ready(); };
       enter.addEventListener("click", () => unlock(true));
-      mercy.addEventListener("click", () => unlock(true));
     }
     return { unlock, isOpen: () => open };
   })();

@@ -4,7 +4,7 @@ Site de la soirée « Le revivre du jour de l’an », samedi 30 janvier 2027.
 
 | Partie | Adresse (une fois en ligne) | Pour qui |
 |---|---|---|
-| **Réservation** | `https://TON-PSEUDO.github.io/lemonovo/` | les invités : écran de chargement à jouer, infos, inscription, Wero, panier, jeu et Hall of fame |
+| **Réservation** | `https://TON-PSEUDO.github.io/lemonovo/` | les invités : écran de chargement (une partie à jouer pour entrer), infos, inscription, Wero, panier, jeu et Hall of fame |
 | **Pro** | `https://TON-PSEUDO.github.io/lemonovo/pro/` | les organisateurs : inscrits en direct, Wero reçus, lien perso de chaque invité, export CSV, réglages, scores |
 
 - **Hébergement** : GitHub Pages (gratuit).
@@ -50,7 +50,7 @@ La clé *anon* peut être publique : ce sont les règles de `schema.sql` qui pro
 
 ### 5. Vérifier
 
-1. Ouvre la partie réservation, joue jusqu’à 10 citrons, puis fais une fausse inscription.
+1. Ouvre la partie réservation, fais une partie jusqu’au game over, puis fais une fausse inscription.
 2. Ouvre `/pro/`, entre ton email et clique le lien reçu. L’inscription test doit apparaître. Passe son Wero à « reçu », puis supprime-la.
 3. Mets à jour le QR code de l’affiche avec l’adresse de la partie réservation.
 
