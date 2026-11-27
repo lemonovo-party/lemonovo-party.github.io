@@ -458,7 +458,7 @@
     });
     // a pinch of zest wherever you tap on the empty page
     document.addEventListener("pointerdown", e => {
-      if (e.target.closest("button,a,input,textarea,select,label,output,form,.ticket,.desk,.title,.figure,table,.console,.hof")) return;
+      if (e.target.closest("button,a,input,textarea,select,label,output,form,.ticket,.desk,.title,.figure,table,.console,.hof,.crate")) return;
       FX.burst(e.clientX, e.clientY, { n: 9, kind: "zest", power: .55 });
     });
     $("#cta-main").addEventListener("click", e => { FX.burst(e.clientX, e.clientY, { n: 18, kind: "mix", power: .8 }); buzz(10); });
@@ -477,6 +477,54 @@
       setTimeout(tickCd, 1000 - (Date.now() % 1000));
     }
     tickCd();
+  })();
+
+  /* ---------- line-up : pull the record, drop the needle ---------- */
+  (function lineup() {
+    const sleeves = [...document.querySelectorAll(".sleeve")];
+    let actx = null, busyUntil = 0;
+    function beat() {
+      if (lsGet("lemonovo-sound") === "off") return;
+      try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+      if (actx.state === "suspended") actx.resume().catch(() => {});
+      const now = actx.currentTime; if (now < busyUntil) return;
+      const spb = 60 / 122, t0 = now + .12; busyUntil = t0 + spb * 8;
+      // needle crackle
+      const n = actx.createBuffer(1, actx.sampleRate * .12, actx.sampleRate), d = n.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() < .02 ? (Math.random() * 2 - 1) * .6 : (Math.random() * 2 - 1) * .03;
+      const crackle = actx.createBufferSource(); crackle.buffer = n; crackle.connect(actx.destination); crackle.start(now);
+      const noise = actx.createBuffer(1, actx.sampleRate * .06, actx.sampleRate), nd = noise.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < 8; i++) {
+        const t = t0 + i * spb, fade = i < 6 ? 1 : (8 - i) / 3;
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+        g.gain.setValueAtTime(.55 * fade, t); g.gain.exponentialRampToValueAtTime(.001, t + .32);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .35);
+        const h = actx.createBufferSource(), hp = actx.createBiquadFilter(), hg = actx.createGain();
+        h.buffer = noise; hp.type = "highpass"; hp.frequency.value = 7000;
+        hg.gain.setValueAtTime(.09 * fade, t + spb / 2); hg.gain.exponentialRampToValueAtTime(.001, t + spb / 2 + .05);
+        h.connect(hp).connect(hg).connect(actx.destination); h.start(t + spb / 2);
+      }
+    }
+    function drop(s) {
+      sleeves.forEach(o => { if (o !== s) o.classList.remove("playing"); });
+      s.classList.add("out", "playing");
+      FX.at(s.querySelector(".vinyl"), { n: 18, kind: "party", power: .7 });
+      buzz([8, 30, 8]); beat();
+      clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove("playing"), 4000);
+    }
+    sleeves.forEach(s => {
+      s.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") s.classList.add("out"); });
+      s.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !s.classList.contains("playing")) s.classList.remove("out"); });
+      s.addEventListener("click", () => drop(s));
+      s.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); drop(s); } });
+    });
+    // on touch screens, the sleeve centred in the crate pulls its record out by itself
+    if (matchMedia("(hover: none)").matches && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver(es => es.forEach(en => en.target.classList.toggle("out", en.intersectionRatio > .9 || en.target.classList.contains("playing"))), { threshold: [0, .5, .9, 1] });
+      sleeves.forEach(s => io.observe(s));
+    }
   })();
 
   /* ---------- ARCADE: Citron pressé ---------- */
