@@ -1,0 +1,949 @@
+/* The Saturday Lemonovo · partie réservation */
+(() => {
+  const PRICE = 25, MAX_PARTY = 8;
+  const DEFAULT_WERO = "06 29 16 60 78";
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) if (c != null) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    return n;
+  };
+  const euro = n => n.toLocaleString("fr-FR") + " €";
+  const toastEl = $("#toast"); let toastT;
+  const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch {} };
+  const toast = msg => { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("show"), 2600); };
+  /* ---------- sensory layer: zest, juice, glitter, disco light, fizz ---------- */
+  const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+  const FX = (() => {
+    const cv = $("#fx"), ctx = cv.getContext("2d");
+    let W = 0, H = 0, raf = 0, last = 0, spin = 0, spinBoost = 0;
+    const parts = [], specks = [], fizz = [];
+    const COL = ["#f1e11d", "#f6ec6e", "#fff7b8", "#e7e3cf"];
+    function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    size(); addEventListener("resize", size);
+    for (let i = 0; i < 38; i++) specks.push({ a: Math.random() * 6.283, r: 1.12 + Math.random() * 2.4, s: .5 + Math.random() * .9, tw: Math.random() * 6, z: Math.random(), dy: (Math.random() - .5) * .9 });
+    for (let i = 0; i < 18; i++) fizz.push({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.4, v: .25 + Math.random() * .55, w: Math.random() * 6 });
+    const lemon = $("#lemon");
+    function star(x, y, s, a) {
+      ctx.globalAlpha = a; ctx.fillStyle = "#fff8b0";
+      ctx.beginPath();
+      ctx.moveTo(x, y - s * 2.4); ctx.lineTo(x + s * .35, y - s * .35); ctx.lineTo(x + s * 2.4, y); ctx.lineTo(x + s * .35, y + s * .35);
+      ctx.lineTo(x, y + s * 2.4); ctx.lineTo(x - s * .35, y + s * .35); ctx.lineTo(x - s * 2.4, y); ctx.lineTo(x - s * .35, y - s * .35);
+      ctx.closePath(); ctx.fill();
+    }
+    function tick(t) {
+      const dt = last ? Math.min(3, (t - last) / 16.7) : 1; last = t;
+      ctx.clearRect(0, 0, W, H);
+      // fizz: citronnade bubbles drifting up the whole page
+      ctx.lineWidth = 1; ctx.strokeStyle = "#f1e11d";
+      for (const b of fizz) {
+        b.y -= b.v * dt / H * 1.6; if (b.y < -.02) { b.y = 1.02; b.x = Math.random(); }
+        const x = b.x * W + Math.sin(t / 900 + b.w) * 6, y = b.y * H;
+        ctx.globalAlpha = .16; ctx.beginPath(); ctx.arc(x, y, b.r, 0, 6.283); ctx.stroke();
+      }
+      // disco reflections orbiting the mirror ball while it is on screen
+      const rc = lemon.getBoundingClientRect();
+      if (rc.bottom > 0 && rc.top < H && !document.documentElement.classList.contains("gated")) {
+        const cx = rc.left + rc.width * .438, cy = rc.top + rc.height * .383, R = rc.width * .217;
+        spin += (.0022 + spinBoost) * dt; spinBoost *= Math.pow(.965, dt);
+        for (const s of specks) {
+          const a = s.a + spin * s.s, rr = R * s.r;
+          const x = cx + Math.cos(a) * rr * 1.25, y = cy + Math.sin(a) * rr * .5 + s.dy * R;
+          const front = (Math.sin(a) + 1) / 2;
+          const al = (.25 + .75 * Math.abs(Math.sin(t / 520 + s.tw))) * (.18 + .55 * s.z) * (.35 + .65 * front);
+          star(x, y, .8 + s.z * 1.8, al);
+        }
+      }
+      // bursts
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.vy += (p.k === "drop" ? .28 : .14) * dt; p.vx *= Math.pow(.985, dt); p.vy *= Math.pow(.992, dt);
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= p.decay * dt;
+        if (p.life <= 0 || p.y > H + 40) { parts.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.min(1, p.life * 1.6);
+        if (p.k === "zest") {
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.strokeStyle = p.c; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(-p.w / 2, 0); ctx.quadraticCurveTo(0, -p.w * .28, p.w / 2, 0); ctx.stroke(); ctx.restore();
+        } else if (p.k === "drop") {
+          ctx.fillStyle = p.c; ctx.globalAlpha *= .8;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.w * .8, p.w * 1.15, Math.atan2(p.vy, p.vx) + 1.57, 0, 6.283); ctx.fill();
+        } else {
+          ctx.globalAlpha *= .4 + .6 * Math.abs(Math.sin(p.rot * 3));
+          ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.w / 2, -p.w / 2, p.w, p.w); ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
+      raf = document.hidden ? 0 : requestAnimationFrame(tick);
+    }
+    function start() { if (!raf && !REDUCE) { last = 0; raf = requestAnimationFrame(tick); } }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
+    start();
+    function burst(x, y, { n = 24, kind = "mix", power = 1 } = {}) {
+      if (REDUCE) return;
+      const kinds = kind === "mix" ? ["zest", "drop", "glitter"] : kind === "party" ? ["glitter", "glitter", "zest"] : [kind];
+      for (let i = 0; i < n; i++) {
+        const k = kinds[i % kinds.length], a = Math.random() * 6.283, sp = (1.5 + Math.random() * 5.5) * power;
+        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.6 * power, rot: Math.random() * 6, vr: (Math.random() - .5) * .35,
+          life: 1, decay: .007 + Math.random() * .011, k,
+          c: k === "glitter" ? (Math.random() < .5 ? "#ffffff" : COL[(Math.random() * 3) | 0]) : COL[(Math.random() * COL.length) | 0],
+          w: k === "zest" ? 7 + Math.random() * 11 : k === "drop" ? 1.6 + Math.random() * 2.6 : 2.5 + Math.random() * 3.5 });
+      }
+      if (parts.length > 500) parts.splice(0, parts.length - 500);
+      start();
+    }
+    const at = (node, opts) => { const r = node.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, opts); };
+    return { burst, at, boost: v => { spinBoost = Math.min(.05, spinBoost + v); } };
+  })();
+
+  const copy = async (text, node) => {
+    if (node) FX.at(node, { n: 14, kind: "drop", power: .7 });
+    buzz(8);
+    try { await navigator.clipboard.writeText(text); toast("Copié : " + text); }
+    catch { if (node) { const r = document.createRange(); r.selectNodeContents(node); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } toast("Sélectionné, copie-le à la main"); }
+  };
+
+  /* ---------- données : Supabase ---------- */
+  const CFG = window.LEMONOVO_CONFIG || {};
+  const CONFIGURED = !!(window.supabase && CFG.supabaseUrl && CFG.supabaseAnonKey && !/XXXX|COLLE-ICI/.test(CFG.supabaseUrl + CFG.supabaseAnonKey));
+  const sb = CONFIGURED ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+  async function rpc(fn, args) {
+    if (!sb) throw new Error("no_config");
+    const { data, error } = await sb.rpc(fn, args);
+    if (error) throw error;
+    return data;
+  }
+  const errText = e => String(e?.message || e || "");
+
+  // lien perso : ?r=<token> dans l'adresse, sinon celui gardé sur ce téléphone
+  const urlToken = new URLSearchParams(location.search).get("r");
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  let token = (urlToken && UUID_RE.test(urlToken)) ? urlToken : lsGet("lemonovo-token");
+  if (token && !UUID_RE.test(token)) token = null;
+  const personalLink = () => location.origin + location.pathname + "?r=" + token;
+
+  const S = {
+    settings: {}, basket: [], mine: null,
+    basketLoaded: false, mineLoaded: false, netError: false,
+    editing: false, saving: false, error: "", confirmCancel: false,
+    draft: null, seenChips: new Set(), paidSeen: null, justSaved: false, burstAt: null
+  };
+
+  async function loadSettings() {
+    if (!sb) return;
+    const { data, error } = await sb.from("settings").select("lieu,wero_phone,wero_name").eq("id", 1).maybeSingle();
+    if (error) throw error;
+    if (data) S.settings = { lieu: data.lieu, weroPhone: data.wero_phone, weroName: data.wero_name };
+    renderSettings();
+  }
+  async function loadBasket() {
+    if (!sb) return;
+    const rows = await rpc("public_basket");
+    S.basket = (rows || []).map(r => ({ id: r.id, firstName: r.first_name, lastInitial: r.last_initial, partySize: r.party_size, createdAt: r.created_at }));
+    S.basketLoaded = true; S.netError = false;
+    renderBasket();
+  }
+  async function loadMine() {
+    if (!sb || !token) { S.mine = null; S.mineLoaded = true; return; }
+    const r = await rpc("my_reservation", { p_token: token });
+    if (!r) {
+      S.mine = null;
+      if (token === lsGet("lemonovo-token")) lsDel("lemonovo-token");
+      if (urlToken) toast("Ce lien de réservation n’existe plus");
+      token = null;
+    } else {
+      S.mine = { id: r.id, firstName: r.first_name, lastName: r.last_name, lastInitial: (r.last_name || "").charAt(0).toUpperCase(), email: r.email, phone: r.phone, partySize: r.party_size, guests: r.guests || [], note: r.note, paid: r.paid_amount || 0, createdAt: r.created_at };
+      lsSet("lemonovo-token", token);
+      if (Gate.isOpen()) Gate.unlock(false);
+    }
+    S.mineLoaded = true;
+    checkPaid();
+    if (!S.editing) renderReg();
+  }
+  async function refresh() {
+    try { await Promise.all([loadBasket(), loadMine()]); }
+    catch { S.netError = true; }
+  }
+
+  /* ---------- réglages affichés ---------- */
+  function weroPhone() { return (S.settings.weroPhone || "").trim() || DEFAULT_WERO; }
+  function renderSettings() {
+    const lieu = (S.settings.lieu || "").trim();
+    $("#lieu-v").textContent = lieu || "L’antre ou l’annexe des citrons";
+    $("#lieu-n").textContent = lieu ? "Lieu confirmé, à très vite chez les citrons !" : "L’annexe est encore en construction. Le lieu exact sera confirmé très prochainement, ici même.";
+    const map = $("#lieu-map"); map.hidden = !lieu;
+    if (lieu) map.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(lieu);
+    $("#hero-lieu").textContent = lieu ? lieu : "Lieu bientôt confirmé";
+  }
+
+  /* ---------- réservation ---------- */
+  function myReg() { return S.mine; }
+  function payState(partySize, paid) {
+    const due = partySize * PRICE, got = paid || 0;
+    if (got <= 0) return { kind: "wait", label: "En attente du Wero", due, got, left: due };
+    if (got >= due) return { kind: "paid", label: "Wero reçu · confirmé", due, got, left: 0 };
+    return { kind: "partial", label: "Complément à envoyer", due, got, left: due - got };
+  }
+  function blankDraft() {
+    const r = S.mine || {};
+    return { firstName: r.firstName || "", lastName: r.lastName || "", email: r.email || "", phone: r.phone || "",
+      partySize: r.partySize || 1, guests: (r.guests || []).slice(), note: r.note || "" };
+  }
+
+  function renderReg() {
+    const zone = $("#reg-zone"); zone.replaceChildren();
+    if (!sb) {
+      zone.append(el("div", { class: "notice" }, el("strong", { text: "Les inscriptions ouvrent très bientôt. " }), "Reviens sur cette page dans quelques jours."));
+      return;
+    }
+    if (!S.mineLoaded) {
+      zone.append(el("div", { class: "notice", text: S.netError ? "Impossible de joindre la liste pour l’instant. Vérifie ta connexion, on réessaie tout seul." : "Chargement de ta réservation…" }));
+      return;
+    }
+    if (S.mine && !S.editing) return zone.append(ticketView(S.mine));
+    if (!S.draft) S.draft = blankDraft();
+    zone.append(formView());
+  }
+
+  function ticketView(r) {
+    const ps = payState(r.partySize, r.paid);
+    const ref = `LEMONOVO ${r.firstName} ${r.lastName || ""}`.trim();
+    const t = el("div", { class: "ticket" + (S.justSaved ? " enter" : "") });
+    S.justSaved = false;
+    t.append(el("div", { class: "stub" },
+      el("div", { class: "t" }, `${r.firstName} ${r.lastInitial ? r.lastInitial + "." : ""}`, el("small", { text: `${r.partySize} ${r.partySize > 1 ? "places" : "place"} · samedi 30.01.27 · 20h` })),
+      el("div", { class: "price" }, euro(ps.due), el("small", { text: ps.kind === "paid" ? "réglé" : "à régler" }))
+    ));
+    t.append(el("span", { class: "status" + (ps.kind === "paid" ? " ok" : "") }, ps.kind === "partial" ? `Complément de ${euro(ps.left)} à envoyer` : ps.label));
+    const names = [r.firstName, ...(r.guests || [])].filter(Boolean);
+    t.append(el("div", { style: "margin-top:16px" }, el("div", { class: "lbl", text: "Sur la liste" }), el("ul", { class: "mine-list" }, names.map(n => el("li", { text: n })))));
+    if (ps.kind !== "paid") {
+      const numNode = el("span", { class: "num", text: weroPhone() });
+      const refNode = el("span", { class: "ref", text: ref });
+      const benef = (S.settings.weroName || "").trim();
+      t.append(el("div", { class: "wero" },
+        el("div", { class: "lbl", text: `Envoie ${euro(ps.left)} par Wero${benef ? " à " + benef : ""}` }),
+        el("div", { class: "row" }, numNode, el("button", { class: "btn small", type: "button", onclick: () => copy(weroPhone().replace(/\s/g, ""), numNode) }, "Copier le numéro")),
+        el("div", { class: "row" }, el("div", {}, el("div", { class: "lbl", text: "Message du virement" }), refNode), el("button", { class: "btn small ghost", type: "button", onclick: () => copy(ref, refNode) }, "Copier")),
+        el("div", { class: "hint", text: "Ta place est confirmée dès que les citrons voient ton Wero arriver. Le statut passe alors à « confirmé » ici." })
+      ));
+    } else {
+      t.append(el("p", { style: "margin-top:16px;font-weight:600", text: "C’est tout bon : ton Wero est arrivé, ta place est confirmée. Sors les paillettes !" }));
+    }
+    const linkNode = el("span", { class: "ref", text: personalLink() });
+    t.append(el("div", { class: "wero" },
+      el("div", { class: "lbl", text: "Ton lien perso" }),
+      el("div", { class: "row" }, linkNode, el("button", { class: "btn small ghost", type: "button", onclick: () => copy(personalLink(), linkNode) }, "Copier le lien")),
+      el("div", { class: "hint", text: "Garde-le (favori, notes, message à toi-même) : il te permet de revoir, modifier ou annuler ta réservation depuis n’importe quel téléphone." })
+    ));
+    const acts = el("div", { class: "actions" });
+    acts.append(el("button", { class: "btn small", type: "button", onclick: () => { S.editing = true; S.draft = blankDraft(); S.error = ""; renderReg(); } }, "Modifier"));
+    if (!S.confirmCancel) acts.append(el("button", { class: "btn small ghost", type: "button", onclick: () => { S.confirmCancel = true; renderReg(); } }, "Annuler ma venue"));
+    else acts.append(el("span", { style: "font-weight:600", text: "Sûr(e) ?" }),
+      el("button", { class: "btn small danger", type: "button", onclick: cancelReg }, "Oui, annuler"),
+      el("button", { class: "btn small ghost", type: "button", onclick: () => { S.confirmCancel = false; renderReg(); } }, "Non, je viens"));
+    if (S.error) acts.append(el("span", { class: "err", text: S.error }));
+    t.append(acts);
+    return t;
+  }
+
+  function formView() {
+    const d = S.draft;
+    const f = el("form", { class: "ticket", novalidate: true });
+    const amt = el("span", { class: "amt", text: euro(d.partySize * PRICE) });
+    const priceNode = el("div", { class: "price" }, amt, el("small", { text: "Total Wero" }));
+    f.append(el("div", { class: "stub" },
+      el("div", { class: "t" }, S.editing ? "Modifier ma réservation" : "Réserve ta place", el("small", { text: "25 € par personne · open bar" })),
+      priceNode));
+    const grid = el("div", { class: "form" });
+    const inp = (id, label, key, attrs = {}, full) => {
+      const i = el("input", { id, ...attrs });
+      i.value = d[key] || "";
+      i.addEventListener("input", () => { d[key] = i.value; });
+      return el("div", { class: "field" + (full ? " full" : "") }, el("label", { for: id, text: label }), i);
+    };
+    grid.append(inp("f-first", "Prénom", "firstName", { autocomplete: "given-name", required: true, maxlength: 40 }));
+    grid.append(inp("f-last", "Nom", "lastName", { autocomplete: "family-name", required: true, maxlength: 60 }));
+    grid.append(inp("f-email", "Email", "email", { type: "email", inputmode: "email", autocomplete: "email", required: true, maxlength: 120, placeholder: "toi@exemple.fr" }));
+    grid.append(inp("f-phone", "Téléphone", "phone", { type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "06 12 34 56 78", maxlength: 20 }));
+
+    const out = el("output", { id: "f-size", text: String(d.partySize) });
+    const guestsBox = el("div", { class: "field full", style: "gap:10px" });
+    const slices = el("div", { class: "slices", "aria-hidden": "true" });
+    const SLICE = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fffbd6" stroke="#1f1f1c" stroke-width="2"/><circle cx="20" cy="20" r="13.5" fill="#f6ec6e" stroke="#1f1f1c" stroke-width="1.2"/><g stroke="#1f1f1c" stroke-width="1.2" stroke-linecap="round"><path d="M20 20V6.5M20 20l9.5-9.5M20 20h13.5M20 20l9.5 9.5M20 20v13.5M20 20l-9.5 9.5M20 20H6.5M20 20l-9.5-9.5"/></g><circle cx="20" cy="20" r="1.8" fill="#1f1f1c"/></svg>';
+    const drawSlices = popLast => {
+      slices.replaceChildren();
+      for (let i = 0; i < d.partySize; i++) {
+        const w = document.createElement("span"); w.innerHTML = SLICE;
+        const s = w.firstChild; if (popLast && i === d.partySize - 1) s.classList.add("pop");
+        s.style.rotate = `${(i * 37) % 360}deg`;
+        slices.append(s);
+      }
+    };
+    drawSlices(false);
+    const step = (delta, btn) => {
+      const before = d.partySize;
+      d.partySize = Math.min(MAX_PARTY, Math.max(1, d.partySize + delta));
+      if (d.partySize === before) { btn?.classList.remove("squeeze"); void btn?.offsetWidth; btn?.classList.add("squeeze"); buzz(20); return; }
+      out.textContent = d.partySize;
+      amt.textContent = euro(d.partySize * PRICE);
+      amt.classList.remove("bump"); void amt.offsetWidth; amt.classList.add("bump");
+      drawSlices(delta > 0);
+      if (delta > 0) requestAnimationFrame(() => { const last = slices.lastChild; if (last) FX.at(last, { n: 12, kind: "drop", power: .55 }); });
+      buzz(8);
+      drawGuests();
+    };
+    function drawGuests() {
+      guestsBox.replaceChildren();
+      d.guests = d.guests.slice(0, d.partySize - 1);
+      while (d.guests.length < d.partySize - 1) d.guests.push("");
+      if (d.partySize > 1) guestsBox.append(el("div", { class: "lbl", text: "Prénom & nom des accompagnants" }));
+      d.guests.forEach((g, i) => {
+        const gi = el("input", { id: "f-guest-" + i, placeholder: `Accompagnant·e ${i + 1}`, maxlength: 60, "aria-label": `Accompagnant ${i + 1}` });
+        gi.value = g; gi.addEventListener("input", () => { d.guests[i] = gi.value; });
+        guestsBox.append(gi);
+      });
+    }
+    grid.append(el("div", { class: "field full" },
+      el("span", { class: "lbl", id: "f-size-l", text: "Combien de citrons ?" }),
+      el("div", { class: "stepper", role: "group", "aria-labelledby": "f-size-l" },
+        el("button", { type: "button", "aria-label": "Une personne de moins", onclick: e => step(-1, e.currentTarget) }, "–"), out,
+        el("button", { type: "button", "aria-label": "Une personne de plus", onclick: e => step(1, e.currentTarget) }, "+")),
+      slices,
+      el("span", { class: "hint", text: "Toi compris. Une seule réservation pour toute ta citronnade, un seul Wero." })));
+    grid.append(guestsBox); drawGuests();
+
+    const note = el("input", { id: "f-note", placeholder: "Une demande de son ? Un mot pour les citrons ?", maxlength: 200 });
+    note.value = d.note; note.addEventListener("input", () => { d.note = note.value; });
+    grid.append(el("div", { class: "field full" }, el("label", { for: "f-note", text: "Petit mot (facultatif)" }), note));
+    f.append(grid);
+
+    const acts = el("div", { class: "actions" },
+      el("button", { class: "btn", type: "submit", disabled: S.saving }, S.saving ? "Envoi…" : (S.editing ? "Enregistrer" : "Valider mon inscription")));
+    if (S.editing) acts.append(el("button", { class: "btn ghost small", type: "button", onclick: () => { S.editing = false; S.draft = null; S.error = ""; renderReg(); } }, "Annuler"));
+    if (S.error) acts.append(el("span", { class: "err", text: S.error }));
+    f.append(acts);
+    f.append(el("p", { class: "hint", style: "margin:14px 0 0", text: "Après validation, on te donne le numéro Wero et ton lien perso. Ton email, ton téléphone et ton petit mot ne sont visibles que par les organisateurs ; seuls les prénoms apparaissent dans le panier." }));
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const b = f.querySelector('button[type="submit"]');
+      if (b) { const r = b.getBoundingClientRect(); S.burstAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; b.classList.add("squeeze"); }
+      buzz(12);
+      saveReg();
+    });
+    return f;
+  }
+
+  async function saveReg() {
+    const d = S.draft;
+    const clean = s => (s || "").trim().replace(/\s+/g, " ");
+    const first = clean(d.firstName), last = clean(d.lastName), email = clean(d.email).toLowerCase();
+    if (!first || !last) { S.error = "Indique ton prénom et ton nom."; return renderReg(); }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { S.error = "Indique un email valide."; return renderReg(); }
+    const guests = d.guests.map(clean);
+    if (guests.some(g => !g)) { S.error = "Donne un nom à chaque accompagnant (ou réduis le nombre de citrons)."; return renderReg(); }
+    S.saving = true; S.error = ""; renderReg();
+    const prev = S.mine;
+    const args = { p_first: first, p_last: last, p_email: email, p_phone: clean(d.phone), p_size: d.partySize, p_guests: guests, p_note: clean(d.note) };
+    try {
+      if (prev) await rpc("update_reservation", { p_token: token, ...args });
+      else {
+        token = await rpc("register", args);
+        lsSet("lemonovo-token", token);
+        history.replaceState(null, "", location.pathname + "?r=" + token + location.hash);
+      }
+      S.editing = false; S.draft = null; S.confirmCancel = false; S.justSaved = true;
+      await loadMine();
+      loadBasket().catch(() => {});
+      const o = S.burstAt || { x: innerWidth / 2, y: innerHeight / 2 };
+      FX.burst(o.x, o.y, { n: prev ? 30 : 80, kind: "mix", power: prev ? .9 : 1.4 });
+      buzz([10, 50, 18]);
+      toast(prev ? "Réservation mise à jour" : "Inscrit·e ! Il reste le Wero 🍋");
+    } catch (e) {
+      const m = errText(e);
+      S.error = m.includes("email_exists") ? "Cet email a déjà une réservation. Ouvre ton lien perso, ou demande-le aux organisateurs."
+        : m.includes("invalid_input") ? "Un champ n’est pas bon : vérifie les noms et l’email."
+        : m.includes("full") ? "La liste est complète, préviens les organisateurs."
+        : m.includes("not_found") ? "Cette réservation n’existe plus. Recharge la page."
+        : "L’envoi a échoué. Vérifie ta connexion et réessaie.";
+    } finally { S.saving = false; renderReg(); }
+  }
+
+  async function cancelReg() {
+    try {
+      await rpc("cancel_reservation", { p_token: token });
+      lsDel("lemonovo-token"); token = null; S.mine = null;
+      history.replaceState(null, "", location.pathname + location.hash);
+      S.confirmCancel = false; S.draft = null; toast("Réservation annulée");
+      loadBasket().catch(() => {});
+    } catch { S.error = "L’annulation a échoué, réessaie."; }
+    renderReg();
+  }
+
+  function checkPaid() {
+    if (!S.mineLoaded) return;
+    const r = S.mine, paid = !!r && payState(r.partySize, r.paid).kind === "paid";
+    if (S.paidSeen === false && paid) {
+      setTimeout(() => { FX.burst(innerWidth / 2, innerHeight * .4, { n: 110, kind: "party", power: 1.6 }); buzz([20, 60, 20, 60, 40]); toast("Ton Wero est arrivé, place confirmée !"); }, 300);
+    }
+    S.paidSeen = paid;
+  }
+
+  /* ---------- panier ---------- */
+  function countTo(node, target) {
+    const from = +node.dataset.v || 0; node.dataset.v = target;
+    if (REDUCE || from === target) { node.textContent = target; return; }
+    const t0 = performance.now(), dur = 700;
+    const f = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); node.textContent = Math.round(from + (target - from) * e); if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }
+  function renderBasket() {
+    const regs = S.basket;
+    const n = regs.reduce((s, r) => s + (r.partySize || 1), 0);
+    countTo($("#basket-n"), n);
+    $("#basket-unit").textContent = n > 1 ? "agrumes inscrits" : "agrume inscrit";
+    const ul = $("#chips"); ul.replaceChildren();
+    let fresh = 0;
+    for (const r of regs) {
+      const isNew = !S.seenChips.has(r.id); S.seenChips.add(r.id);
+      const li = el("li", { class: "chip" + (S.mine && r.id === S.mine.id ? " me" : "") + (isNew ? " pop" : "") }, `${r.firstName} ${r.lastInitial ? r.lastInitial + "." : ""}`.trim());
+      if (isNew) li.style.animationDelay = (fresh++ * 55) + "ms";
+      if (r.partySize > 1) li.append(el("span", { class: "plus", text: "+" + (r.partySize - 1) }));
+      ul.append(li);
+    }
+    $("#basket-empty").hidden = regs.length > 0 || !S.basketLoaded;
+  }
+
+  /* ---------- hero interactions ---------- */
+  (function hero() {
+    // letters that hop when touched
+    const title = $(".title");
+    title.querySelectorAll("span").forEach(line => {
+      const txt = line.textContent; line.textContent = "";
+      for (const c of txt) line.append(c === " " ? " " : el("span", { class: "ch", text: c }));
+    });
+    const chars = [...title.querySelectorAll(".ch")];
+    const hop = c => { c.classList.remove("hop"); void c.offsetWidth; c.classList.add("hop"); };
+    chars.forEach(c => c.addEventListener("pointerenter", () => hop(c)));
+    title.addEventListener("click", () => { chars.forEach((c, i) => setTimeout(() => hop(c), i * 40)); buzz(10); });
+    // the lemon reacts to the pointer and can be squeezed
+    const fig = $("#figure"), tilt = $("#tilt"), sq = $("#sq"), bubbles = [...fig.querySelectorAll(".bubble")];
+    let lx = 0, ly = 0, lt = 0;
+    addEventListener("pointermove", e => {
+      if (REDUCE) return;
+      const r = fig.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const nx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 1.4)));
+      const ny = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 1.4)));
+      tilt.style.transform = `rotateY(${nx * 9}deg) rotateX(${-ny * 7}deg)`;
+      bubbles.forEach((b, i) => b.style.transform = `translate(${nx * (i ? -14 : 12)}px, ${ny * (i ? -8 : 10)}px)`);
+      const now = performance.now(), v = Math.hypot(e.clientX - lx, e.clientY - ly) / Math.max(16, now - lt);
+      lx = e.clientX; ly = e.clientY; lt = now;
+      FX.boost(Math.min(.012, v * .004));
+    }, { passive: true });
+    fig.addEventListener("pointerleave", () => { tilt.style.transform = ""; bubbles.forEach(b => b.style.transform = ""); });
+    $("#lemon").addEventListener("click", e => {
+      sq.classList.remove("squeeze"); void sq.offsetWidth; sq.classList.add("squeeze");
+      FX.burst(e.clientX, e.clientY, { n: 42, kind: "mix", power: 1.15 });
+      FX.boost(.05); buzz([12, 30, 12]);
+    });
+    // a pinch of zest wherever you tap on the empty page
+    document.addEventListener("pointerdown", e => {
+      if (e.target.closest("button,a,input,textarea,select,label,output,form,.ticket,.desk,.title,.figure,table,.console,.hof")) return;
+      FX.burst(e.clientX, e.clientY, { n: 9, kind: "zest", power: .55 });
+    });
+    $("#cta-main").addEventListener("click", e => { FX.burst(e.clientX, e.clientY, { n: 18, kind: "mix", power: .8 }); buzz(10); });
+    // countdown to the second New Year
+    const target = new Date("2027-01-30T20:00:00+01:00").getTime();
+    const cells = { d: $("#cd-d"), h: $("#cd-h"), m: $("#cd-m"), s: $("#cd-s") };
+    const pad = n => String(n).padStart(2, "0");
+    function tickCd() {
+      let ms = target - Date.now();
+      if (ms <= 0) { $("#countdown").replaceChildren(el("div", { class: "cd-cap", style: "font-size:14px;color:var(--yellow)", text: ms > -8 * 3600e3 ? "C’est ce soir, sortez les paillettes !" : "Merci les agrumes, à l’année prochaine" })); return; }
+      const v = { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60 };
+      for (const k in v) {
+        const txt = k === "d" ? String(v[k]) : pad(v[k]);
+        if (cells[k].textContent !== txt) { cells[k].textContent = txt; if (!REDUCE) { cells[k].classList.remove("tick"); void cells[k].offsetWidth; cells[k].classList.add("tick"); } }
+      }
+      setTimeout(tickCd, 1000 - (Date.now() % 1000));
+    }
+    tickCd();
+  })();
+
+  /* ---------- ARCADE: Citron pressé ---------- */
+  const Arcade = (() => {
+    const cv = $("#game"), g = cv.getContext("2d");
+    const W = 160, H = 144, GY = 114;
+    const C = { bg: "#ebe47c", li: "#f9f4bd", mid: "#9c9d3e", ink: "#2a2b20" };
+    const FONT = '"Press Start 2P", ui-monospace, monospace';
+    const HOUR_LEN = 16; // seconds per in-game hour
+    const hooks = { lemon: null, over: null };
+    const spr = (rows, map) => {
+      const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length;
+      const x = c.getContext("2d");
+      rows.forEach((r, y) => [...r].forEach((ch, xx) => { if (map[ch]) { x.fillStyle = map[ch]; x.fillRect(xx, y, 1, 1); } }));
+      return c;
+    };
+    const M = { k: C.ink, l: C.li, m: C.mid, y: C.bg };
+    const S_ = {
+      lemon: spr(["....kkkkk....", "..kklllllmk..", ".kllllllllmk.", "kklllllllmmkk", ".kllllllmmmk.", "..kkllmmmkk..", "....kkkkk...."], M),
+      seed: spr(["..k..", ".kmk.", "kkmkk", "kkkkk", "kkkkk", ".kkk.", "..k.."], M),
+      ice: spr([".kkkkkk.", "kllllllk", "klyyllmk", "klyllllk", "kllllmmk", "kllllmmk", "kmmmmmmk", ".kkkkkk."], M),
+      bottle: spr([".kkk.", ".kmk.", "..k..", ".kmk.", ".kmk.", "kmmmk", "kmllk", "kmllk", "kmmmk", "kmmmk", "kmmmk", "kkkkk"], M)
+    };
+    const discoRows = ["...kkk...", ".kmlmlmk.", ".klmlmlk.", "kmlmlmlmk", "klmlmlmlk", "kmlmlmlmk", ".klmlmlk.", ".kmlmlmk.", "...kkk..."];
+    S_.disco = spr(discoRows, M); const DISCO2 = spr(discoRows, { k: C.ink, l: C.mid, m: C.li });
+    const miniRows = ["..kkk..", ".klllk.", "kllllmk", ".klmmk.", "..kkk.."];
+    const MINI = spr(miniRows, M), MINI_OFF = spr(miniRows, { k: C.ink, l: C.bg, m: C.bg });
+    const SLICE = spr([".kkk.", "klmlk", "kmkmk", "klmlk", ".kkk."], M);
+    const GLASSI = spr(["kkkkk", "kmmmk", ".kmk.", "..k..", ".kkk."], M);
+
+    let st = "title", score = 0, lives = 3, combo = 0, juice = 0, glasses = 0, items = [], pops = [], splats = [], bits = [];
+    let px = W / 2, prevPx = W / 2, lean = 0, target = null, elapsed = 0, spawn = 0, fever = 0, slowmo = 0, shake = 0, flash = 0, frame = 0, overT = 0;
+    let hourIdx = 0, midnight = null, banner = null, page = 0, pageT = 0, maxHour = 0;
+    let raf = 0, lastT = 0, visible = false, dragging = false, pending = 0;
+    let hof = [], myBest = 0, myRank = 0, connected = false;
+    let PLAYER = lsGet("lemonovo-player");
+    if (!PLAYER || !UUID_RE.test(PLAYER)) {
+      PLAYER = (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+      lsSet("lemonovo-player", PLAYER);
+    }
+    let localBest = +(lsGet("lemonovo-best") || 0);
+    const keys = { l: false, r: false };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const best = () => Math.max(localBest, myBest);
+    const hourLabel = i => String((20 + i) % 24).padStart(2, "0") + "H";
+
+    /* chip-tune */
+    const Snd = {
+      on: lsGet("lemonovo-sound") !== "off", ctx: null,
+      ensure() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} } if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {}); },
+      tone(f, d, when = 0, type = "square", vol = .05) {
+        const c = this.ctx; if (!c) return;
+        const t0 = c.currentTime + when, o = c.createOscillator(), gn = c.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t0);
+        gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+        o.connect(gn).connect(c.destination); o.start(t0); o.stop(t0 + d + .02);
+      },
+      play(n) {
+        if (!this.on) return; this.ensure(); if (!this.ctx) return;
+        const T = (...a) => this.tone(...a);
+        if (n === "catch") { T(880, .05); T(1320, .07, .045); }
+        else if (n === "cheers") [523, 659, 784, 1047, 1319].forEach((f, i) => T(f, .11, i * .07));
+        else if (n === "disco") [784, 988, 1175, 1568, 1175, 1568, 2093].forEach((f, i) => T(f, .07, i * .055, "square", .04));
+        else if (n === "ice") [2093, 1760, 1397, 1175].forEach((f, i) => T(f, .12, i * .06, "triangle", .07));
+        else if (n === "pop") { T(140, .05, 0, "square", .07); [784, 1047, 1568].forEach((f, i) => T(f, .08, .06 + i * .06)); }
+        else if (n === "hurt") { T(180, .22, 0, "sawtooth", .06); T(120, .2, .08, "sawtooth", .05); }
+        else if (n === "miss") { T(392, .08); T(262, .16, .08); }
+        else if (n === "over") [392, 330, 262, 196, 131].forEach((f, i) => T(f, .2, i * .16));
+        else if (n === "start") [523, 659, 784].forEach((f, i) => T(f, .08, i * .07));
+        else if (n === "hour") { T(1047, .08); T(1568, .14, .09); }
+        else if (n === "bell") [0, .45, .9].forEach(w => { T(523, .7, w, "triangle", .09); T(1046, .5, w, "sine", .03); });
+        else if (n === "boom") { T(90 + Math.random() * 60, .25, 0, "sawtooth", .05); T(1400 + Math.random() * 800, .05, .05, "square", .02); }
+        else if (n === "loaded") [659, 784, 988, 1319, 1568].forEach((f, i) => T(f, .14, i * .09, "square", .05));
+      }
+    };
+    const sndBtn = $("#g-sound");
+    const sndLabel = () => sndBtn.textContent = Snd.on ? "♪ Son : on" : "♪ Son : off";
+    sndLabel();
+    sndBtn.addEventListener("click", () => { Snd.on = !Snd.on; lsSet("lemonovo-sound", Snd.on ? "on" : "off"); sndLabel(); if (Snd.on) Snd.play("catch"); });
+
+    const screenXY = (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + x / W * r.width, y: r.top + y / H * r.height }; };
+    const pageBurst = (n, kind, power, x = px, y = GY) => { const p = screenXY(x, y); FX.burst(p.x, p.y, { n, kind, power }); };
+    const pop = (x, y, txt) => pops.push({ x: clamp(x, 24, W - 24), y, txt, t: 0 });
+    const say = (txt, sub, dur = 100) => { banner = { txt, sub, t: 0, dur }; };
+    const splash = (x, y, n = 6, c = C.mid) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - .5) * 2.2, vy: -1 - Math.random() * 1.6, t: 0, c }); };
+    const firework = (x, y) => { for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; bits.push({ x, y, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6, t: 0, c: i % 2 ? C.ink : C.mid, fw: 1 }); } Snd.play("boom"); };
+
+    function start() {
+      st = "play"; score = 0; lives = 3; combo = 0; juice = 0; glasses = 0; items = []; pops = []; splats = []; bits = [];
+      px = prevPx = W / 2; target = null; elapsed = 0; spawn = 50; fever = 0; slowmo = 0; shake = 0; flash = 0;
+      hourIdx = 0; maxHour = 0; midnight = null; say("20H", "LA SOIREE COMMENCE", 90);
+      $("#hof-form").hidden = true; $("#g-led").classList.add("on");
+      Snd.play("start"); buzz(10); kick();
+    }
+    function over() {
+      st = "over"; overT = 0; $("#g-led").classList.remove("on");
+      Snd.play("over"); buzz([30, 60, 30]);
+      if (score > localBest) { localBest = score; lsSet("lemonovo-best", String(score)); }
+      if (score > 0 && sb && score > myBest) {
+        pending = score;
+        const inp = $("#hof-ini");
+        const fromName = (myReg()?.firstName || "").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase();
+        inp.value = lsGet("lemonovo-ini") || fromName;
+        $("#hof-form").hidden = false;
+      }
+      renderHof();
+      hooks.over?.(score);
+    }
+    function loseLife(x, label) {
+      lives--; combo = 0; shake = 10; pop(x, GY - 10, label); buzz(40);
+      if (lives <= 0) { over(); return true; }
+      return false;
+    }
+    function caught(it) {
+      const t = it.type;
+      if (t === "lemon") {
+        combo++;
+        const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
+        score += mult; juice++; pop(it.x, GY - 10, "+" + mult); Snd.play("catch"); splash(px, GY, 5);
+        if (combo > 0 && combo % 15 === 0) say("COMBO " + combo, "CITRON EN FEU", 70);
+        hooks.lemon?.();
+        if (juice >= 10) {
+          juice = 0; glasses++; const b = 10 * (fever > 0 ? 2 : 1); score += b;
+          pop(px, GY - 26, "SANTE +" + b); Snd.play("cheers"); flash = 8; buzz([10, 30, 10]);
+          pageBurst(26, "drop", .9);
+        }
+      } else if (t === "disco") {
+        fever = 6; score += 5; say("DISCO", "POINTS x2", 70); Snd.play("disco"); flash = 12; buzz([15, 25, 15]);
+        pageBurst(40, "party", 1.1);
+      } else if (t === "ice") {
+        slowmo = 5; score += 2; say("FRAIS !", "TOUT RALENTIT", 70); Snd.play("ice"); splash(px, GY, 8, C.li);
+      } else if (t === "bottle") {
+        Snd.play("pop"); splash(px, GY - 4, 10, C.li);
+        if (lives < 3) { lives++; say("POP !", "+1 VIE", 70); } else { score += 15; pop(px, GY - 12, "POP +15"); }
+        buzz([8, 20, 8]);
+      } else {
+        Snd.play("hurt"); loseLife(it.x, "PEPIN !");
+      }
+    }
+    function spawnItem(level, forceLemon) {
+      const r = Math.random(), seedP = Math.min(.36, .11 + level * .03);
+      let type = "lemon";
+      if (!forceLemon) {
+        if (r < .04) type = "disco";
+        else if (r < .07 && level >= 2) type = "ice";
+        else if (r < (lives < 3 ? .1 : .085) && level >= 2) type = "bottle";
+        else if (r < .1 + seedP) type = "seed";
+      }
+      const x = 12 + Math.random() * (W - 24);
+      const it = { type, x, bx: x, y: 8, vy: (forceLemon ? .9 : .5) + level * .09 + Math.random() * .3, amp: 0, ph: Math.random() * 6 };
+      if (type === "lemon" && level >= 3 && !forceLemon && Math.random() < .3) it.amp = 10 + Math.random() * 10;
+      items.push(it);
+      if (type === "seed" && level >= 4 && Math.random() < .35) items.push({ ...it, bx: clamp(x + (Math.random() < .5 ? -22 : 22), 12, W - 12), x: 0, y: -8 });
+    }
+    function update(dt) {
+      const speed = slowmo > 0 ? .55 : 1;
+      elapsed += dt / 60;
+      // in-game clock: 20H → 00H, then the night goes on
+      const hNow = Math.floor(elapsed / HOUR_LEN);
+      if (hNow > hourIdx && !midnight) {
+        hourIdx = hNow; maxHour = Math.max(maxHour, hourIdx);
+        if (hourIdx === 4) { midnight = { left: 12, t: 0, phase: "rain" }; say("MINUIT", "12 COUPS, 12 CITRONS", 120); Snd.play("bell"); }
+        else { say(hourLabel(hourIdx), hourIdx > 4 ? "LA NUIT CONTINUE" : "ENCORE PLUS VITE", 70); Snd.play("hour"); }
+      }
+      const level = 1 + hourIdx;
+      const sp = 2.3 + Math.min(1.5, level * .12);
+      prevPx = px;
+      if (keys.l) { px -= sp * dt; target = null; }
+      if (keys.r) { px += sp * dt; target = null; }
+      if (target != null) px += clamp(target - px, -sp * 1.7 * dt, sp * 1.7 * dt);
+      px = clamp(px, 10, W - 10);
+      lean += (clamp((px - prevPx) / Math.max(dt, .5), -2.5, 2.5) - lean) * .3;
+      if (midnight) {
+        midnight.t += dt;
+        if (midnight.phase === "rain") {
+          if (midnight.left > 0 && midnight.t > 9) { midnight.t = 0; midnight.left--; spawnItem(level, true); }
+          if (midnight.left === 0 && !items.length) { midnight.phase = "fw"; midnight.t = 0; score += 25; say("BONNE ANNEE", "+25 · ENCORE !", 150); flash = 14; pageBurst(90, "party", 1.6, W / 2, 40); buzz([20, 40, 20, 40, 60]); }
+        } else if (midnight.phase === "fw") {
+          if (midnight.t >= (midnight.next || 0)) { firework(20 + Math.random() * (W - 40), 30 + Math.random() * 40); midnight.next = midnight.t + 18; }
+          if (midnight.t > 160) { midnight = null; elapsed = Math.max(elapsed, (hourIdx + 1) * HOUR_LEN - 2); }
+        }
+      } else {
+        spawn -= dt * speed;
+        if (spawn <= 0) { spawn = Math.max(14, 52 - level * 5) * (.7 + Math.random() * .6); spawnItem(level); }
+      }
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i], s = it.type === "disco" ? S_.disco : S_[it.type];
+        const prevBottom = it.y + s.height;
+        it.y += it.vy * dt * speed;
+        it.x = it.amp ? clamp(it.bx + Math.sin(it.y / 14 + it.ph) * it.amp, 8, W - 8) : it.bx;
+        const bottom = it.y + s.height;
+        if (bottom >= GY - 1 && prevBottom <= GY + 6 && Math.abs(it.x - px) <= 10) { items.splice(i, 1); caught(it); if (st !== "play") return; continue; }
+        if (it.y > H - 6) {
+          items.splice(i, 1);
+          if (it.type === "lemon") { splats.push({ x: it.x, t: 0 }); Snd.play("miss"); if (loseLife(it.x, "SPLASH")) return; }
+        }
+      }
+      fever = Math.max(0, fever - dt / 60); slowmo = Math.max(0, slowmo - dt / 60);
+    }
+    function idle(dt) {
+      if (st === "over") { overT += dt; return; }
+      pageT += dt; if (pageT > 260) { pageT = 0; page = (page + 1) % 2; }
+      spawn -= dt;
+      if (page === 0 && spawn <= 0 && items.length < 6) { spawn = 40 + Math.random() * 40; const x = 10 + Math.random() * (W - 20); items.push({ type: Math.random() < .15 ? "disco" : "lemon", x, bx: x, y: -10, vy: .35 + Math.random() * .3 }); }
+      for (let i = items.length - 1; i >= 0; i--) { items[i].y += items[i].vy * dt; if (items[i].y > H) items.splice(i, 1); }
+    }
+
+    /* drawing */
+    function text(t, x, y, size = 8, align = "center", color = C.ink) { g.font = size + "px " + FONT; g.textAlign = align; g.textBaseline = "top"; g.fillStyle = color; g.fillText(t, x, y); }
+    function box(x, y, w, h) { g.fillStyle = C.li; g.fillRect(x, y, w, h); g.fillStyle = C.ink; g.fillRect(x, y, w, 2); g.fillRect(x, y + h - 2, w, 2); g.fillRect(x, y, 2, h); g.fillRect(x + w - 2, y, 2, h); }
+    function drawGarland() {
+      const sway = Math.round(Math.sin(frame / 40) * 1.5);
+      g.fillStyle = C.ink; g.fillRect(0, 12, W, 1);
+      for (let x = 2, i = 0; x < W; x += 10, i++) {
+        g.fillStyle = i % 2 ? C.mid : C.ink;
+        const dx = x + sway;
+        g.fillRect(dx, 13, 5, 1); g.fillRect(dx + 1, 14, 3, 1); g.fillRect(dx + 2, 15, 1, 1);
+      }
+    }
+    function drawItems() {
+      for (const it of items) {
+        const s = it.type === "disco" ? (frame % 16 < 8 ? S_.disco : DISCO2) : S_[it.type];
+        g.drawImage(s, Math.round(it.x - s.width / 2), Math.round(it.y));
+        if ((it.type === "disco" || it.type === "bottle") && frame % 12 < 6) { g.fillStyle = C.ink; const sx = Math.round(it.x) + 6, sy = Math.round(it.y) - 2; g.fillRect(sx, sy, 1, 3); g.fillRect(sx - 1, sy + 1, 3, 1); }
+      }
+    }
+    function drawGlass() {
+      const cx = Math.round(px), top = GY, fillRows = Math.round(juice / 10 * 7);
+      for (let r = 0; r < 9; r++) {
+        const hw = 9 - r, y = top + r, off = Math.round(-lean * (1 - r / 8));
+        g.fillStyle = C.ink;
+        if (r === 0) { g.fillRect(cx - hw + off, y, hw * 2, 1); continue; }
+        g.fillRect(cx - hw + off, y, 1, 1); g.fillRect(cx + hw - 1 + off, y, 1, 1);
+        if (hw * 2 - 2 > 0) { g.fillStyle = (8 - r) < fillRows ? (fever > 0 && frame % 8 < 4 ? C.ink : C.mid) : (slowmo > 0 && r < 3 ? C.bg : C.li); g.fillRect(cx - hw + 1 + off, y, hw * 2 - 2, 1); }
+      }
+      g.fillStyle = C.ink; g.fillRect(cx - 1, top + 9, 2, 5); g.fillRect(cx - 5, top + 14, 10, 2);
+      g.drawImage(SLICE, cx + 5 + Math.round(-lean), top - 4);
+      if (juice > 5 && frame % 30 < 15) { g.fillStyle = C.li; g.fillRect(cx - 2, top + 3, 1, 1); g.fillRect(cx + 1, top + 5, 1, 1); }
+    }
+    function drawBits(dt) {
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i]; b.t += dt; b.vy += (b.fw ? .03 : .12) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        if (b.t > (b.fw ? 50 : 32) || b.y > H) { bits.splice(i, 1); continue; }
+        if (b.fw && b.t > 35 && frame % 4 < 2) continue;
+        g.fillStyle = b.c; g.fillRect(Math.round(b.x), Math.round(b.y), 1, 1);
+      }
+    }
+    function drawHud() {
+      g.fillStyle = C.bg; g.fillRect(0, 0, W, 12);
+      text(String(score).padStart(5, "0"), 3, 2, 8, "left");
+      text(hourLabel(hourIdx), W / 2 + 4, 2, 8, "center", midnight ? (frame % 20 < 10 ? C.ink : C.mid) : C.ink);
+      for (let i = 0; i < 3; i++) g.drawImage(i < lives ? MINI : MINI_OFF, W - 26 + i * 8, 3);
+      // status line under the glass
+      g.fillStyle = C.mid; g.fillRect(0, H - 13, W, 1);
+      const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
+      if (mult > 1) text("x" + mult, 3, H - 10, 8, "left", fever > 0 && frame % 16 < 8 ? C.mid : C.ink);
+      if (slowmo > 0 && frame % 20 < 14) text("FRAIS", W / 2, H - 10, 8, "center", C.mid);
+      g.drawImage(GLASSI, W - 30, H - 10); text(String(glasses), W - 3, H - 10, 8, "right");
+      for (const s of splats) {
+        const k = s.t / 40, x = Math.round(s.x); g.fillStyle = C.mid;
+        g.fillRect(x - 5, H - 16, 11, 2); g.fillRect(x - 7 - k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x + 6 + k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x, H - 21 - k * 8, 2, 2);
+      }
+      for (const p of pops) text(p.txt, Math.round(p.x), Math.round(p.y - p.t * .35), 8);
+      if (banner) {
+        const a = banner.t < 8 ? banner.t / 8 : 1, w = 132, h = banner.sub ? 34 : 22, y = 44 - Math.round((1 - a) * 10);
+        box((W - w) / 2, y, w, h);
+        text(banner.txt, W / 2, y + 7);
+        if (banner.sub) text(banner.sub, W / 2, y + 20, 8, "center", C.mid);
+      }
+    }
+    function drawTitle() {
+      if (page === 0) {
+        drawItems();
+        box(14, 18, W - 28, 92);
+        text("CITRON", W / 2, 28, 16);
+        text("PRESSE", W / 2, 48, 16);
+        g.fillStyle = C.ink; g.fillRect(W / 2 + 34, 44, 3, 2); g.fillRect(W / 2 + 36, 43, 2, 1);
+        const bob = Math.round(Math.sin(frame / 14) * 2);
+        g.drawImage(S_.lemon, W / 2 - 13, 70 + bob, 26, 14);
+        if (frame % 50 < 32) text("A : JOUER", W / 2, 92);
+      } else {
+        box(8, 8, W - 16, 110);
+        text("LE MENU", W / 2, 15);
+        const rows = [["lemon", "+1 POINT"], ["seed", "-1 VIE"], ["disco", "POINTS x2"], ["ice", "RALENTI"], ["bottle", "+1 VIE"]];
+        rows.forEach(([k, t], i) => {
+          const s = k === "disco" ? (frame % 16 < 8 ? S_.disco : DISCO2) : S_[k], y = 32 + i * 16;
+          g.drawImage(s, 30 - Math.round(s.width / 2), y + 4 - Math.round(s.height / 2) + 2);
+          text(t, 46, y + 2, 8, "left");
+        });
+        if (frame % 50 < 32) text("A : JOUER", W / 2, 106, 8, "center", C.mid);
+      }
+      text("RECORD " + String(best()).padStart(5, "0"), W / 2, 128, 8, "center", C.mid);
+    }
+    function drawOver() {
+      box(16, 30, W - 32, 78);
+      if (frame % 40 < 28) text("GAME OVER", W / 2, 38);
+      text("SCORE " + String(score).padStart(5, "0"), W / 2, 54);
+      text("TENU JUSQU'A " + hourLabel(maxHour), W / 2, 68, 8, "center", C.mid);
+      if (score > 0 && score >= best()) text("RECORD !", W / 2, 80, 8, "center", frame % 20 < 10 ? C.ink : C.mid);
+      if (overT > 45) text("A : REJOUER", W / 2, 94);
+    }
+    function draw(dt) {
+      g.imageSmoothingEnabled = false;
+      g.save();
+      if (shake > 0) g.translate(Math.round((Math.random() - .5) * shake * .5), 0);
+      // LCD ghosting: the previous frame fades instead of vanishing
+      g.globalAlpha = .62; g.fillStyle = flash > 0 && flash % 4 < 2 ? C.li : C.bg; g.fillRect(-6, 0, W + 12, H); g.globalAlpha = 1;
+      if (st === "title") drawTitle();
+      else { drawGarland(); drawItems(); drawGlass(); drawBits(dt); drawHud(); if (st === "over") drawOver(); }
+      g.restore();
+    }
+    function loop(t) {
+      const dt = lastT ? Math.min(3, (t - lastT) / 16.67) : 1; lastT = t; frame++;
+      if (st === "play") update(dt); else idle(dt);
+      shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
+      if (banner) { banner.t += dt; if (banner.t > banner.dur) banner = null; }
+      for (let i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; if (pops[i].t > 50) pops.splice(i, 1); }
+      for (let i = splats.length - 1; i >= 0; i--) { splats[i].t += dt; if (splats[i].t > 40) splats.splice(i, 1); }
+      draw(dt);
+      if (visible && !document.hidden) raf = requestAnimationFrame(loop); else { raf = 0; lastT = 0; keys.l = keys.r = false; }
+    }
+    function kick() { if (!raf) { lastT = 0; raf = requestAnimationFrame(loop); } }
+    if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) kick(); }).observe(cv);
+    else { visible = true; kick(); }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && visible) kick(); });
+    (document.fonts?.load ? document.fonts.load('8px "Press Start 2P"') : Promise.resolve()).catch(() => {}).then(() => { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); draw(1); });
+
+    /* controls */
+    const pressA = () => { if (st === "title" || (st === "over" && overT > 45)) start(); };
+    const hold = (btn, k) => {
+      const on = e => { e.preventDefault(); keys[k] = true; target = null; btn.classList.add("down"); buzz(5); };
+      const off = () => { keys[k] = false; btn.classList.remove("down"); };
+      btn.addEventListener("pointerdown", on);
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, off));
+      btn.addEventListener("contextmenu", e => e.preventDefault());
+    };
+    hold($("#g-left"), "l"); hold($("#g-right"), "r");
+    $("#g-a").addEventListener("click", pressA);
+    const toX = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; };
+    cv.addEventListener("pointerdown", e => { cv.focus({ preventScroll: true }); if (st !== "play") return pressA(); dragging = true; target = toX(e); });
+    cv.addEventListener("pointermove", e => { if (st === "play" && (dragging || e.pointerType === "mouse")) target = toX(e); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => cv.addEventListener(ev, () => { dragging = false; }));
+    const inView = () => { const r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+    document.addEventListener("keydown", e => {
+      if (e.target.closest && e.target.closest("input,textarea,select")) return;
+      if (!inView()) return;
+      const k = e.key.toLowerCase(), playing = st === "play", focused = document.activeElement === cv || document.activeElement === document.body;
+      if (k === "arrowleft" || k === "q" || (k === "a" && playing)) { if (playing || focused) { keys.l = true; target = null; e.preventDefault(); } }
+      else if (k === "arrowright" || k === "d") { if (playing || focused) { keys.r = true; target = null; e.preventDefault(); } }
+      else if ((k === "enter" || k === " ") && focused) { if (!playing) { pressA(); e.preventDefault(); } else if (k === " ") e.preventDefault(); }
+    });
+    document.addEventListener("keyup", e => {
+      const k = e.key.toLowerCase();
+      if (k === "arrowleft" || k === "q" || k === "a") keys.l = false;
+      if (k === "arrowright" || k === "d") keys.r = false;
+    });
+
+    /* hall of fame */
+    function renderHof() {
+      const ol = $("#hof-list"); ol.replaceChildren();
+      if (!connected) { ol.append(el("li", { class: "hof-empty", text: "Chargement…" })); }
+      else if (!sb) { ol.append(el("li", { class: "hof-empty", text: "Le Hall of fame ouvre très bientôt. Tu peux déjà t’entraîner." })); }
+      else if (!hof.length) { ol.append(el("li", { class: "hof-empty", text: "Personne n’a encore pressé de citron. Le trône est libre." })); }
+      else hof.slice(0, 10).forEach((h, i) => {
+        ol.append(el("li", { class: (h.me ? "me " : "") + (i === 0 ? "first" : "") },
+          el("span", { class: "rk", text: String(i + 1).padStart(2, "0") }),
+          el("span", { class: "in", text: (h.initials || "???").slice(0, 3) }),
+          el("span", { class: "sc", text: String(h.score).padStart(5, "0") })));
+      });
+      const me = $("#hof-me"); me.replaceChildren();
+      const b = best();
+      if (b > 0) {
+        me.append("Ton record ", el("b", { text: String(b).padStart(5, "0") }), myRank > 0 ? ` · ${myRank}${myRank === 1 ? "er" : "e"} du classement` : "");
+      }
+      const top = hof[0];
+      $("#gate-record").textContent = top ? `Record à battre : ${(top.initials || "???").slice(0, 3)} · ${top.score} pts` : (b > 0 ? `Ton record : ${b} pts` : "");
+    }
+    $("#hof-ini").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3); });
+    $("#hof-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const ini = $("#hof-ini").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
+      if (!ini) { toast("Mets au moins une lettre"); return; }
+      if (!(pending > myBest)) { $("#hof-form").hidden = true; return; }
+      try {
+        await rpc("submit_score", { p_player: PLAYER, p_initials: ini, p_score: pending });
+        loadBoard();
+        lsSet("lemonovo-ini", ini);
+        $("#hof-form").hidden = true;
+        FX.at($("#hof-form").parentElement, { n: 50, kind: "party", power: 1.1 }); buzz([10, 40, 10]);
+        toast("Gravé au Hall of fame !");
+      } catch { toast("Impossible d’enregistrer le score, réessaie"); }
+    });
+    async function loadBoard() {
+      try {
+        const b = await rpc("scoreboard", { p_player: PLAYER });
+        hof = (b?.top || []).filter(h => typeof h.score === "number");
+        myBest = b?.mine?.score || 0; myRank = b?.mine?.rank || 0;
+      } catch {}
+      renderHof();
+    }
+    function connect() {
+      connected = true;
+      if (!sb) return renderHof();
+      loadBoard();
+      setInterval(() => { if (!document.hidden) loadBoard(); }, 30000);
+    }
+    renderHof();
+    return { connect, hooks, say: (t, s, d) => { say(t, s, d); Snd.play("loaded"); }, playing: () => st === "play" };
+  })();
+
+  /* ---------- GATE: the party loads while you squeeze ---------- */
+  const Gate = (() => {
+    const GOAL = 10;
+    const gate = $("#gate"), main = $("main"), cons = $("#console"), home = $("#console-slot");
+    let count = 0, fails = 0, open = !gate.hidden, done = false;
+    const cells = $("#load-cells"), pct = $("#load-pct"), bar = $("#loader"), enter = $("#gate-enter"), mercy = $("#gate-mercy");
+    for (let i = 0; i < GOAL; i++) cells.append(el("i", {}));
+    function paint(popIdx) {
+      [...cells.children].forEach((c, i) => { c.classList.toggle("on", i < count); if (i === popIdx) { c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); } });
+      const p = Math.round(count / GOAL * 100);
+      pct.textContent = p + " %"; bar.setAttribute("aria-valuenow", p);
+      $("#load-msg").textContent = count >= GOAL ? "Soirée chargée ! Termine ta partie ou entre maintenant." : count === 0 ? "Attrape des citrons pour charger la soirée" : `Encore ${GOAL - count} citron${GOAL - count > 1 ? "s" : ""}…`;
+    }
+    function ready() {
+      if (done) return; done = true;
+      enter.hidden = false; mercy.hidden = true;
+      Arcade.say("SOIREE", "CHARGEE 100%", 120);
+      FX.at(bar, { n: 60, kind: "party", power: 1.2 }); buzz([20, 40, 20, 40, 60]);
+    }
+    function unlock(animated = true) {
+      if (!open) return; open = false;
+      lsSet("lemonovo-unlocked", "1");
+      const finish = () => {
+        gate.hidden = true; document.documentElement.classList.remove("gated");
+        main.inert = false; main.removeAttribute("aria-hidden");
+        home.append(cons); scrollTo(0, 0);
+      };
+      if (animated && !REDUCE) {
+        FX.burst(innerWidth / 2, innerHeight * .55, { n: 120, kind: "mix", power: 1.7 });
+        gate.classList.add("leaving");
+        setTimeout(finish, 900);
+      } else finish();
+    }
+    if (open) {
+      document.documentElement.classList.add("gated");
+      main.inert = true; main.setAttribute("aria-hidden", "true");
+      $("#gate-console").append(cons);
+      paint();
+      Arcade.hooks.lemon = () => { if (count < GOAL) { count++; paint(count - 1); if (count >= GOAL) ready(); } };
+      Arcade.hooks.over = () => { if (!done) { fails++; if (fails >= 4) mercy.hidden = false; } };
+      enter.addEventListener("click", () => unlock(true));
+      mercy.addEventListener("click", () => unlock(true));
+    }
+    return { unlock, isOpen: () => open };
+  })();
+
+  /* ---------- démarrage ---------- */
+  function renderAll() { renderSettings(); renderReg(); renderBasket(); }
+  renderAll();
+  (async () => {
+    if (!sb) { S.mineLoaded = true; renderAll(); Arcade.connect(); return; }
+    const res = await Promise.allSettled([loadSettings(), loadBasket(), loadMine()]);
+    if (res.some(r => r.status === "rejected")) S.netError = true;
+    if (res[2].status === "rejected") S.mineLoaded = false;
+    renderAll();
+    Arcade.connect();
+    setInterval(() => { if (!document.hidden) refresh(); }, 25000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  })();
+})();

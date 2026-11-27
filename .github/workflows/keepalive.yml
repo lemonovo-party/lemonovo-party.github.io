@@ -1,0 +1,22 @@
+# Les projets Supabase gratuits se mettent en pause après 7 jours sans visite.
+# Ce petit robot GitHub interroge la base tous les 3 jours pour la garder éveillée
+# jusqu'à la soirée. Il lit l'adresse et la clé publique dans config.js.
+name: Garder Supabase éveillé
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' config.js | head -1)
+          KEY=$(grep -oE 'supabaseAnonKey: *"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')
+          if [ -z "$URL" ] || [ "$KEY" = "COLLE-ICI-TA-CLE-ANON" ]; then echo "config.js pas encore rempli, rien à faire"; exit 0; fi
+          curl -fsS "$URL/rest/v1/settings?select=id" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" > /dev/null
+          echo "Supabase répond 🍋"

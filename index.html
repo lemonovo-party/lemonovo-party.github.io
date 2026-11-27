@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Saturday Lemonovo</title>
+<meta name="description" content="Le revivre du jour de l’an · samedi 30 janvier 2027 · 20h. Réserve ta place : 25 € par personne, bar &amp; cocktails à volonté.">
+<meta name="theme-color" content="#2d2e30">
+<meta property="og:title" content="The Saturday Lemonovo · Le revivre du jour de l’an">
+<meta property="og:description" content="Samedi 30.01.27 · 20h · Bar &amp; cocktails à volonté · 25 € par citron">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8B%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Yellowtail&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-t">
+  <div class="gate-in">
+    <div class="gate-head">
+      <div class="mono">The Saturday Lemonovo · 30.01.27</div>
+      <div class="script gate-script" id="gate-t">Avant d’entrer…</div>
+      <p class="gate-sub">La soirée est en train de charger. Presse <b>10 citrons</b> pour la lancer.</p>
+    </div>
+    <div id="gate-console"></div>
+    <div class="loader" id="loader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Chargement de la soirée">
+      <div class="loader-top"><span id="load-msg">Attrape des citrons pour charger la soirée</span><span id="load-pct">0 %</span></div>
+      <div class="loader-cells" id="load-cells"></div>
+    </div>
+    <div class="gate-actions">
+      <button class="btn" id="gate-enter" type="button" hidden>Entrer dans la soirée →</button>
+      <button class="gate-mercy" id="gate-mercy" type="button" hidden>Le barman a pitié : entrer quand même</button>
+    </div>
+    <div class="gate-record mono" id="gate-record"></div>
+  </div>
+</div>
+<script>try{if(localStorage.getItem("lemonovo-unlocked"))document.getElementById("gate").hidden=true}catch(e){}</script>
+<main>
+  <header class="hero wrap">
+    <h1 class="title" aria-label="The Saturday Lemonovo"><span class="l1" aria-hidden="true">The Saturday</span><span aria-hidden="true">Lemonovo</span></h1>
+    <div class="figure" id="figure">
+      <div class="tilt" id="tilt"><div class="sq" id="sq"><img src="assets/hero.webp" alt="Une boule à facettes jaune, accrochée à une chaîne, posée sur un gros citron gravé" width="720" height="568" id="lemon"></div></div>
+      <div class="bubble party" aria-hidden="true"><b>Private party</b>25 € par citron</div>
+      <div class="bubble djs" aria-hidden="true"><span>DJs set</span><span class="big">Simba Music</span><span>Capullo Sound</span><small>Jojo &amp; José Martinez</small></div>
+    </div>
+    <div class="press-hint" aria-hidden="true">Presse le citron</div>
+    <div class="script">Le revivre du jour de l’an</div>
+    <p class="mono">Parce qu’une année ne se fête jamais assez &amp; qu’on n’a pas réussi à réunir tous les agrumes au même panier le 31 décembre</p>
+    <div class="when">
+      <div class="date">Samedi 30.01.27</div>
+      <div class="sub">Start 20h &nbsp;|&nbsp; <span id="hero-lieu">Lieu bientôt confirmé</span></div>
+      <div class="sub">Bar &amp; cocktails à volonté</div>
+      <div class="dress mono">Dress code : sur son 31</div>
+    </div>
+    <div class="countdown" id="countdown" role="timer" aria-label="Temps restant avant la soirée">
+      <div class="cd"><b id="cd-d">--</b><span>jours</span></div>
+      <div class="cd"><b id="cd-h">--</b><span>heures</span></div>
+      <div class="cd"><b id="cd-m">--</b><span>min</span></div>
+      <div class="cd"><b id="cd-s">--</b><span>sec</span></div>
+      <div class="cd-cap" id="cd-cap">avant de refaire les douze coups de minuit</div>
+    </div>
+    <div class="cta-row">
+      <a class="btn" href="#inscription" id="cta-main">Je m’inscris · 25 €</a>
+      <a class="btn ghost fill" href="#infos">Les infos</a>
+      <a class="btn ghost fill" href="#arcade">Jouer</a>
+    </div>
+  </header>
+
+  <div class="wrap"><hr class="rule"></div>
+
+  <section id="infos" class="wrap">
+    <div class="sec-head"><h2>Les citrons remettent ça</h2></div>
+    <p class="lead">On n’a pas réussi à réunir tous les agrumes au même panier le 31 décembre, alors on remet le couvert le 30 janvier 2027.</p>
+    <p>L’idée est simple : réunir toute la bande au même endroit pour célébrer comme il se doit. Pas de mécénat chez les citrons, on vous demande une modeste participation de <strong>25 € par personne</strong> pour faire tourner la machine.</p>
+    <p>Au programme : bar et cocktails à volonté 🍸, et une line-up de rêve pour vous régaler de bonne house à l’ancienne.</p>
+    <p>On fête le nouvel an, même avec un mois de retard, et on compte bien le faire avec panache. Envoyez les paillettes, les robes de gala et les nœuds papillon.</p>
+
+    <div class="facts">
+      <div class="fact"><div class="k">Date</div><div class="v">Samedi 30 janvier 2027</div></div>
+      <div class="fact"><div class="k">Heure</div><div class="v">20h</div><div class="n">Ouverture des portes, la piste chauffe toute la nuit.</div></div>
+      <div class="fact wide"><div class="k">Lieu</div><div class="v" id="lieu-v">L’antre ou l’annexe des citrons</div><div class="n" id="lieu-n">L’annexe est encore en construction. Le lieu exact sera confirmé très prochainement, ici même.</div><a class="btn small ghost fill" id="lieu-map" href="#" target="_blank" rel="noopener" style="margin-top:12px" hidden>Itinéraire →</a></div>
+      <div class="fact"><div class="k">Participation</div><div class="v">25 € / pers.</div><div class="n">Bar &amp; cocktails à volonté, réglé par Wero.</div></div>
+      <div class="fact"><div class="k">Dress code</div><div class="v">Sur son 31</div><div class="n">Paillettes, robes de gala, nœuds papillon.</div></div>
+      <div class="fact wide"><div class="k">DJs set · house à l’ancienne</div><div class="v">Simba Music · Capullo Sound · Jojo &amp; José Martinez</div></div>
+    </div>
+  </section>
+
+  <div class="wrap"><hr class="rule"></div>
+
+  <section id="inscription" class="wrap">
+    <div class="sec-head"><h2>Inscription</h2><span class="mono">1 réservation pour toi et ta citronnade</span></div>
+    <div id="reg-zone">
+      <div class="notice" id="reg-loading">Chargement de ta réservation…</div>
+    </div>
+  </section>
+
+  <div class="wrap"><hr class="rule"></div>
+
+  <section id="panier" class="wrap">
+    <div class="sec-head"><h2>Le panier</h2><span class="mono">Qui vient presser le citron</span></div>
+    <div class="basket-count"><span class="big" id="basket-n">0</span><span class="unit" id="basket-unit">agrume inscrit</span></div>
+    <ul class="chips" id="chips"></ul>
+    <p class="empty" id="basket-empty">Le panier est encore vide. Sois le premier citron à t’inscrire.</p>
+  </section>
+
+  <div class="wrap"><hr class="rule"></div>
+
+  <section id="arcade" class="wrap">
+    <div class="sec-head"><h2>Pause arcade</h2><span class="mono">Citron pressé · 1 joueur · 3 vies</span></div>
+    <p>La soirée défile de 20h à minuit, et ça accélère à chaque heure. Attrape les citrons dans ton verre, évite les pépins : dix citrons font une citronnade. La boule disco double tes points, le glaçon ralentit tout, le champagne rend une vie. Aux douze coups de minuit, une pluie de citrons puis le feu d’artifice. Un citron qui tombe par terre te coûte une vie.</p>
+    <div class="arcade">
+      <div id="console-slot"><div class="console" id="console">
+        <div class="bezel">
+          <div class="bezel-top"><span class="led" id="g-led"></span><span>Lemonovo pocket</span><span class="bz-r">LCD · 2027</span></div>
+          <canvas id="game" width="160" height="144" tabindex="0" aria-label="Jeu Citron pressé. Flèches gauche et droite, ou Q et D, pour bouger le verre. Entrée ou A pour jouer."></canvas>
+        </div>
+        <div class="brand"><span>Citron</span> pressé</div>
+        <div class="pad">
+          <div class="dir">
+            <button class="kbtn" id="g-left" type="button" aria-label="Gauche">◀</button>
+            <button class="kbtn" id="g-right" type="button" aria-label="Droite">▶</button>
+          </div>
+          <div class="ab"><button class="kbtn a" id="g-a" type="button" aria-label="Jouer">A</button><span>Jouer</span></div>
+        </div>
+        <div class="foot">
+          <button class="snd" id="g-sound" type="button">♪ Son : on</button>
+          <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div></div>
+      <div class="hof">
+        <div class="hof-title">Hall of fame</div>
+        <ol id="hof-list"><li class="hof-empty">Chargement…</li></ol>
+        <div class="hof-me" id="hof-me"></div>
+        <form class="hof-form" id="hof-form" hidden>
+          <label for="hof-ini">Nouveau record ! Tes initiales</label>
+          <div class="hof-row"><input id="hof-ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA"><button class="btn small" type="submit">Graver</button></div>
+        </form>
+        <p class="small muted hof-help">Clavier : ← → ou Q / D, Entrée pour jouer. Sur téléphone : les boutons, ou glisse le doigt sur l’écran.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <footer class="wrap"><div class="script" style="font-size:34px">à très vite les agrumes</div><div class="mono">The Saturday Lemonovo · 30.01.27 · 20h</div><a class="pro-link" href="pro/">Espace organisateurs</a></footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lemonovo · Espace pro</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2d2e30">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8B%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Yellowtail&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+/* Espace pro : une barre, un tableau de bord, une colonne de 1100px max. */
+.pro-wrap{max-width:1100px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg-deep);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg-deep)}
+.topbar .pro-wrap{display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
+.brandmark{font-family:var(--f-display);text-transform:uppercase;color:var(--yellow);font-size:24px;letter-spacing:.02em;text-decoration:none}
+.brandmark small{font-family:var(--f-mono);font-size:10px;letter-spacing:.2em;color:var(--muted);margin-left:8px}
+.topbar .who{margin-left:auto;display:flex;gap:10px;align-items:center;font-family:var(--f-mono);font-size:11px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.panel{border:1px solid var(--line);border-radius:16px;padding:20px 18px;background:var(--bg-deep)}
+.login{max-width:440px;margin:12vh auto 40px;text-align:center}
+.login h1{font-family:var(--f-display);font-weight:400;text-transform:uppercase;color:var(--yellow);font-size:44px;line-height:1;margin:0 0 6px}
+.login .script{font-size:36px;margin:0 0 14px}
+.login form{display:grid;gap:12px;margin-top:20px;text-align:left}
+.pro input,.pro select{background:var(--bg);color:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;width:100%;min-width:0}
+.pro input:focus{outline:none;border-color:var(--yellow);background:var(--bg)}
+.pro label{color:var(--muted)}
+.msg{font-size:15px;color:var(--paper)}
+.msg.err{color:var(--danger)}
+.dash{display:grid;gap:22px;padding-block:22px 60px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar input{max-width:280px}
+.toolbar .sp{flex:1}
+td .sub{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+td .acts{display:flex;gap:6px;flex-wrap:wrap}
+.mini{appearance:none;border:1px solid var(--line);background:transparent;color:var(--paper);font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.mini:hover{border-color:var(--yellow);color:var(--yellow)}
+.mini.danger{border-color:rgba(255,122,102,.5);color:var(--danger)}
+table{min-width:900px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.settings-f{display:grid;gap:12px}
+.scores-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.scores-l li{display:flex;gap:12px;align-items:center;font-family:var(--f-mono);font-size:13px}
+.scores-l li .s{margin-left:auto;color:var(--yellow);font-variant-numeric:tabular-nums}
+.live{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.live.on{color:var(--ok)}
+.live.on::before{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.empty-row td{color:var(--muted);font-style:italic}
+.dash > *,.grid2 > *,.panel{min-width:0}
+.pro input::placeholder{color:var(--muted);opacity:.8}
+</style>
+</head>
+<body class="pro">
+<header class="topbar">
+  <div class="pro-wrap">
+    <a class="brandmark" href="../">Lemonovo<small>Espace pro</small></a>
+    <div class="who" id="who" hidden><span id="who-email"></span><button class="mini" id="logout" type="button">Se déconnecter</button></div>
+  </div>
+</header>
+
+<main class="pro-wrap">
+  <section class="login panel" id="login-view" hidden>
+    <h1>Bureau des citrons</h1>
+    <div class="script">réservé aux organisateurs</div>
+    <p class="msg">Entre ton email d’organisateur : tu reçois un lien de connexion, sans mot de passe.</p>
+    <form id="login-form">
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" autocomplete="email" inputmode="email" required placeholder="toi@exemple.fr">
+      <button class="btn" type="submit" id="login-btn">Recevoir mon lien</button>
+      <p class="msg" id="login-msg" role="status"></p>
+    </form>
+  </section>
+
+  <section class="login panel" id="denied-view" hidden>
+    <h1>Accès refusé</h1>
+    <p class="msg">L’email <strong id="denied-email"></strong> n’est pas dans la liste des organisateurs. Ajoute-le dans Supabase (table <code>organizers</code>) puis reconnecte-toi.</p>
+    <button class="btn small ghost" id="denied-logout" type="button">Changer d’email</button>
+  </section>
+
+  <section class="login panel" id="config-view" hidden>
+    <h1>Presque prêt</h1>
+    <p class="msg">Il manque l’adresse et la clé Supabase dans le fichier <code>config.js</code> à la racine du site. Suis l’étape 3 du README.</p>
+  </section>
+
+  <section class="dash" id="dash" hidden>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Réservations</div><div class="v" id="k-res">0</div></div>
+      <div class="kpi"><div class="k">Personnes</div><div class="v" id="k-ppl">0</div></div>
+      <div class="kpi"><div class="k">Attendu</div><div class="v" id="k-due">0 €</div></div>
+      <div class="kpi"><div class="k">Wero reçus</div><div class="v" id="k-paid">0 €</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="sec-head"><h2>Les inscrits</h2><span class="live" id="live">Hors ligne</span></div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Chercher un nom, un email…" aria-label="Chercher">
+        <select id="filter" aria-label="Filtrer par statut Wero" style="max-width:200px">
+          <option value="all">Tous</option>
+          <option value="wait">Wero en attente</option>
+          <option value="paid">Wero reçu</option>
+        </select>
+        <span class="sp"></span>
+        <button class="btn small ghost" id="refresh" type="button">Actualiser</button>
+        <button class="btn small" id="csv" type="button">Exporter (CSV)</button>
+      </div>
+      <div class="tbl-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>Nom</th><th>Téléphone</th><th>Pers.</th><th>Accompagnants</th><th>Petit mot</th><th>Montant</th><th>Wero</th><th>Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="small muted" style="margin-top:10px">Clique sur le statut Wero pour le passer à « reçu » dès que le virement arrive : l’invité voit sa place confirmée (et une pluie de paillettes). « Lien » copie le lien perso de l’invité, si tu dois le lui renvoyer.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="sec-head"><h2>Réglages</h2></div>
+        <form class="settings-f" id="settings-form">
+          <div class="field"><label for="s-lieu">Lieu (vide = « bientôt confirmé »)</label><input id="s-lieu" placeholder="20 rue Raphael Daillan, 13910 Maillane"></div>
+          <div class="field"><label for="s-phone">Numéro Wero</label><input id="s-phone" inputmode="tel" placeholder="06 29 16 60 78"></div>
+          <div class="field"><label for="s-name">Nom du bénéficiaire Wero (facultatif)</label><input id="s-name" placeholder="ex. Laura"></div>
+          <div><button class="btn small" type="submit">Enregistrer</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="sec-head"><h2>Hall of fame</h2></div>
+        <ol class="scores-l" id="scores"></ol>
+        <p class="small muted" style="margin-top:12px">Un score ou des initiales déplacés ? Supprime la ligne.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script src="pro.js"></script>
+</body>
+</html>

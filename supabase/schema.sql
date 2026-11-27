@@ -1,0 +1,222 @@
+-- =====================================================================
+--  THE SATURDAY LEMONOVO · schéma Supabase
+--  À coller en entier dans Supabase > SQL Editor > New query > Run.
+--  Le script peut être relancé sans risque (il ne supprime rien).
+-- =====================================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------
+-- Tables
+-- ---------------------------------------------------------------------
+
+-- Emails autorisés à ouvrir la partie pro
+create table if not exists public.organizers (
+  email text primary key
+);
+
+-- Réglages affichés sur la page (une seule ligne, id = 1)
+create table if not exists public.settings (
+  id          int primary key default 1 check (id = 1),
+  lieu        text not null default '',
+  wero_phone  text not null default '06 29 16 60 78',
+  wero_name   text not null default '',
+  updated_at  timestamptz not null default now()
+);
+insert into public.settings (id, lieu)
+values (1, '20 rue Raphael Daillan, 13910 Maillane')
+on conflict (id) do nothing;
+
+-- Réservations. `token` est le secret du lien perso de chaque invité.
+create table if not exists public.registrations (
+  id           uuid primary key default gen_random_uuid(),
+  token        uuid not null unique default gen_random_uuid(),
+  first_name   text not null check (char_length(first_name) between 1 and 40),
+  last_name    text not null check (char_length(last_name) between 1 and 60),
+  email        text not null check (char_length(email) between 3 and 120),
+  phone        text not null default '' check (char_length(phone) <= 20),
+  party_size   int  not null check (party_size between 1 and 8),
+  guests       text[] not null default '{}',
+  note         text not null default '' check (char_length(note) <= 200),
+  paid_amount  int  not null default 0,
+  paid_at      timestamptz,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create unique index if not exists registrations_email_key on public.registrations (lower(email));
+
+-- Hall of fame du jeu « Citron pressé » (meilleur score par joueur)
+create table if not exists public.scores (
+  player      uuid primary key,
+  initials    text not null check (initials ~ '^[A-Z0-9]{1,3}$'),
+  score       int  not null check (score between 0 and 100000),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.organizers    enable row level security;
+alter table public.settings      enable row level security;
+alter table public.registrations enable row level security;
+alter table public.scores        enable row level security;
+
+-- ---------------------------------------------------------------------
+-- Qui est organisateur ?
+-- ---------------------------------------------------------------------
+create or replace function public.is_organizer() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from organizers
+    where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+-- ---------------------------------------------------------------------
+-- Règles d'accès (RLS)
+--  · les invités n'ont AUCUN accès direct aux tables : ils passent par
+--    les fonctions plus bas, qui n'exposent que ce qu'il faut ;
+--  · les organisateurs connectés lisent et modifient tout.
+-- ---------------------------------------------------------------------
+drop policy if exists "reglages lisibles par tous" on public.settings;
+create policy "reglages lisibles par tous" on public.settings
+  for select to anon, authenticated using (true);
+
+drop policy if exists "orga modifie les reglages" on public.settings;
+create policy "orga modifie les reglages" on public.settings
+  for update to authenticated using (public.is_organizer()) with check (public.is_organizer());
+
+drop policy if exists "orga lit les reservations" on public.registrations;
+create policy "orga lit les reservations" on public.registrations
+  for select to authenticated using (public.is_organizer());
+
+drop policy if exists "orga modifie les reservations" on public.registrations;
+create policy "orga modifie les reservations" on public.registrations
+  for update to authenticated using (public.is_organizer()) with check (public.is_organizer());
+
+drop policy if exists "orga supprime les reservations" on public.registrations;
+create policy "orga supprime les reservations" on public.registrations
+  for delete to authenticated using (public.is_organizer());
+
+drop policy if exists "orga lit les scores" on public.scores;
+create policy "orga lit les scores" on public.scores
+  for select to authenticated using (public.is_organizer());
+
+drop policy if exists "orga supprime les scores" on public.scores;
+create policy "orga supprime les scores" on public.scores
+  for delete to authenticated using (public.is_organizer());
+
+-- ---------------------------------------------------------------------
+-- Fonctions publiques (partie réservation)
+-- ---------------------------------------------------------------------
+create or replace function public._check_reservation(
+  p_first text, p_last text, p_email text, p_phone text, p_size int, p_guests text[], p_note text
+) returns void language plpgsql immutable as $$
+begin
+  if coalesce(trim(p_first), '') = '' or char_length(trim(p_first)) > 40
+     or coalesce(trim(p_last), '') = '' or char_length(trim(p_last)) > 60
+     or coalesce(trim(p_email), '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or char_length(p_email) > 120
+     or char_length(coalesce(p_phone, '')) > 20
+     or char_length(coalesce(p_note, '')) > 200
+     or p_size is null or p_size < 1 or p_size > 8
+     or coalesce(array_length(p_guests, 1), 0) <> p_size - 1
+     or exists (select 1 from unnest(coalesce(p_guests, '{}')) g where coalesce(trim(g), '') = '' or char_length(trim(g)) > 60)
+  then
+    raise exception 'invalid_input';
+  end if;
+end $$;
+
+create or replace function public.register(
+  p_first text, p_last text, p_email text, p_phone text, p_size int, p_guests text[], p_note text
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare v_token uuid;
+begin
+  perform _check_reservation(p_first, p_last, p_email, p_phone, p_size, p_guests, p_note);
+  if (select count(*) from registrations) >= 400 then raise exception 'full'; end if;
+  if exists (select 1 from registrations where lower(email) = lower(trim(p_email))) then
+    raise exception 'email_exists';
+  end if;
+  insert into registrations (first_name, last_name, email, phone, party_size, guests, note)
+  values (trim(p_first), trim(p_last), lower(trim(p_email)), coalesce(trim(p_phone), ''), p_size,
+          array(select trim(g) from unnest(coalesce(p_guests, '{}')) g), coalesce(trim(p_note), ''))
+  returning token into v_token;
+  return v_token;
+end $$;
+
+create or replace function public.update_reservation(
+  p_token uuid, p_first text, p_last text, p_email text, p_phone text, p_size int, p_guests text[], p_note text
+) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform _check_reservation(p_first, p_last, p_email, p_phone, p_size, p_guests, p_note);
+  if exists (select 1 from registrations where lower(email) = lower(trim(p_email)) and token <> p_token) then
+    raise exception 'email_exists';
+  end if;
+  update registrations set
+    first_name = trim(p_first), last_name = trim(p_last), email = lower(trim(p_email)),
+    phone = coalesce(trim(p_phone), ''), party_size = p_size,
+    guests = array(select trim(g) from unnest(coalesce(p_guests, '{}')) g),
+    note = coalesce(trim(p_note), ''), updated_at = now()
+  where token = p_token;
+  if not found then raise exception 'not_found'; end if;
+end $$;
+
+create or replace function public.cancel_reservation(p_token uuid) returns void
+language sql security definer set search_path = public as $$
+  delete from registrations where token = p_token;
+$$;
+
+create or replace function public.my_reservation(p_token uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'id', id, 'first_name', first_name, 'last_name', last_name, 'email', email, 'phone', phone,
+    'party_size', party_size, 'guests', guests, 'note', note, 'paid_amount', paid_amount,
+    'created_at', created_at)
+  from registrations where token = p_token;
+$$;
+
+-- Le « panier » public : prénom + initiale du nom seulement
+create or replace function public.public_basket()
+returns table (id uuid, first_name text, last_initial text, party_size int, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select id, first_name, upper(left(last_name, 1)), party_size, created_at
+  from registrations order by created_at;
+$$;
+
+-- Hall of fame
+create or replace function public.scoreboard(p_player uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'top', coalesce((
+      select json_agg(t) from (
+        select initials, score, (player = p_player) as me
+        from scores order by score desc, updated_at asc limit 10
+      ) t), '[]'::json),
+    'mine', (
+      select json_build_object('score', s.score, 'rank', (select count(*) + 1 from scores o where o.score > s.score))
+      from scores s where s.player = p_player)
+  );
+$$;
+
+create or replace function public.submit_score(p_player uuid, p_initials text, p_score int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_player is null or coalesce(p_initials, '') !~ '^[A-Z0-9]{1,3}$' or p_score is null or p_score < 0 or p_score > 100000 then
+    raise exception 'invalid_input';
+  end if;
+  insert into scores (player, initials, score) values (p_player, p_initials, p_score)
+  on conflict (player) do update
+    set initials = excluded.initials,
+        score = greatest(scores.score, excluded.score),
+        updated_at = now();
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Temps réel pour la partie pro (nouvelles inscriptions en direct)
+-- ---------------------------------------------------------------------
+do $$ begin
+  alter publication supabase_realtime add table public.registrations;
+exception when duplicate_object then null; when undefined_object then null;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- ✏️  À FAIRE : ajoute ici l'email de chaque organisateur, puis Run.
+-- ---------------------------------------------------------------------
+-- insert into public.organizers (email) values ('ton.email@exemple.fr') on conflict do nothing;
