@@ -412,3 +412,5 @@ html.gated,html.gated body{overflow:hidden}
 .jp-btn.ghost{background:transparent;color:var(--yellow);border:1.5px solid var(--line)}
 html.gated .jpill{display:none}
 @media (prefers-reduced-motion:reduce){.jpill,.jpill.playing .jp-eq i{animation:none}}
+
+.band.long b{font-size:19px}.band.long .side{display:none}
