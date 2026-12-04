@@ -25,8 +25,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .login h1{font-family:var(--f-display);font-weight:400;text-transform:uppercase;color:var(--yellow);font-size:44px;line-height:1;margin:0 0 6px}
 .login .script{font-size:36px;margin:0 0 14px}
 .login form{display:grid;gap:12px;margin-top:20px;text-align:left}
-.pro input,.pro select{background:var(--bg);color:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;width:100%;min-width:0}
-.pro input:focus{outline:none;border-color:var(--yellow);background:var(--bg)}
+.pro input,.pro select,.pro textarea{background:var(--bg);color:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;width:100%;min-width:0}
+.pro textarea{min-height:96px;font-family:var(--f-mono);font-size:13px;resize:vertical}
+.pro input:focus,.pro textarea:focus{outline:none;border-color:var(--yellow);background:var(--bg)}
 .pro label{color:var(--muted)}
 .msg{font-size:15px;color:var(--paper)}
 .msg.err{color:var(--danger)}
@@ -124,6 +125,7 @@ table{min-width:900px}
           <div class="field"><label for="s-lieu">Lieu (vide = « bientôt confirmé »)</label><input id="s-lieu" placeholder="20 rue Raphael Daillan, 13910 Maillane"></div>
           <div class="field"><label for="s-phone">Numéro Wero</label><input id="s-phone" inputmode="tel" placeholder="06 29 16 60 78"></div>
           <div class="field"><label for="s-name">Nom du bénéficiaire Wero (facultatif)</label><input id="s-name" placeholder="ex. Laura"></div>
+          <div class="field"><label for="s-playlist">Playlist du jukebox : liens YouTube, un par ligne (ou un lien de playlist)</label><textarea id="s-playlist" rows="4" placeholder="https://www.youtube.com/watch?v=…"></textarea></div>
           <div><button class="btn small" type="submit">Enregistrer</button></div>
         </form>
       </div>

@@ -121,6 +121,18 @@
 
   <div class="wrap"><hr class="rule"></div>
 
+  <section id="jukebox" class="wrap">
+    <div class="sec-head"><h2>Le jukebox</h2><span class="mono">La bande-son de l’attente</span></div>
+    <p>La musique se lance quand tu entres dans la soirée et continue pendant que tu t’inscris ou que tu joues. Le bouton en bas de l’écran la met en pause ou passe au morceau suivant.</p>
+    <div class="jbox">
+      <div class="jbox-top"><span class="led" id="jb-led"></span><span>Lemonovo jukebox</span><span class="bz-r">Face A · Face B</span></div>
+      <div class="jbox-screen"><div id="yt"></div></div>
+      <div class="jbox-bar"><span class="jbox-now" id="jb-now">Collect The Commas · PAWSA</span><a id="jb-yt" class="jbox-link" href="https://www.youtube.com/watch?v=xa-Wt86xyTg" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></div>
+    </div>
+  </section>
+
+  <div class="wrap"><hr class="rule"></div>
+
   <section id="inscription" class="wrap">
     <div class="sec-head"><h2>Inscription</h2><span class="mono">1 réservation pour toi et ta citronnade</span></div>
     <div id="reg-zone">
@@ -177,6 +189,12 @@
 
   <footer class="wrap"><div class="script" style="font-size:34px">à très vite les agrumes</div><div class="mono">The Saturday Lemonovo · 30.01.27 · 20h</div><a class="pro-link" href="pro/">Espace organisateurs</a></footer>
 </main>
+<div class="jpill" id="jpill" hidden>
+  <button class="jp-eq" id="jp-go" type="button" aria-label="Aller au jukebox"><i></i><i></i><i></i><i></i></button>
+  <div class="jp-txt"><span class="jp-label">Jukebox</span><span class="jp-title" id="jp-title">Touche ▶ pour la musique</span></div>
+  <button class="jp-btn" id="jp-play" type="button" aria-label="Lancer la musique"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
+  <button class="jp-btn ghost" id="jp-next" type="button" aria-label="Morceau suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14l10-7zM15 5v14l0 0" fill="currentColor"/><rect x="16" y="5" width="3" height="14" fill="currentColor"/></svg></button>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 

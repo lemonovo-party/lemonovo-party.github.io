@@ -68,7 +68,7 @@
   async function loadSettings() {
     const { data } = await sb.from("settings").select("*").eq("id", 1).maybeSingle();
     if (!data) return;
-    $("#s-lieu").value = data.lieu || ""; $("#s-phone").value = data.wero_phone || ""; $("#s-name").value = data.wero_name || "";
+    $("#s-lieu").value = data.lieu || ""; $("#s-phone").value = data.wero_phone || ""; $("#s-name").value = data.wero_name || ""; $("#s-playlist").value = data.playlist || "";
   }
   async function loadScores() {
     const { data } = await sb.from("scores").select("player,initials,score,updated_at").order("score", { ascending: false }).limit(30);
@@ -164,7 +164,7 @@
   $("#settings-form").addEventListener("submit", async e => {
     e.preventDefault();
     const { error } = await sb.from("settings").update({
-      lieu: $("#s-lieu").value.trim(), wero_phone: $("#s-phone").value.trim(), wero_name: $("#s-name").value.trim(), updated_at: new Date().toISOString()
+      lieu: $("#s-lieu").value.trim(), wero_phone: $("#s-phone").value.trim(), wero_name: $("#s-name").value.trim(), playlist: $("#s-playlist").value.trim(), updated_at: new Date().toISOString()
     }).eq("id", 1);
     toast(error ? "Impossible d’enregistrer les réglages" : "Réglages enregistrés");
   });

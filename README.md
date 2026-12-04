@@ -4,7 +4,7 @@ Site de la soirée « Le revivre du jour de l’an », samedi 30 janvier 2027.
 
 | Partie | Adresse (une fois en ligne) | Pour qui |
 |---|---|---|
-| **Réservation** | `https://TON-PSEUDO.github.io/lemonovo/` | les invités : écran de chargement (une partie à jouer pour entrer), infos, inscription, Wero, panier, jeu et Hall of fame |
+| **Réservation** | `https://TON-PSEUDO.github.io/lemonovo/` | les invités : écran de chargement (une partie à jouer pour entrer), infos, line-up, jukebox, inscription, Wero, panier, jeu et Hall of fame |
 | **Pro** | `https://TON-PSEUDO.github.io/lemonovo/pro/` | les organisateurs : inscrits en direct, Wero reçus, lien perso de chaque invité, export CSV, réglages, scores |
 
 - **Hébergement** : GitHub Pages (gratuit).
@@ -61,6 +61,7 @@ La clé *anon* peut être publique : ce sont les règles de `schema.sql` qui pro
 - **Wero reçu** : dans `/pro/`, clique sur « En attente ». La ligne passe à « Reçu », et l’invité voit sa place confirmée avec une pluie de paillettes.
 - **Un invité a perdu son lien** : dans `/pro/`, clique « Lien » sur sa ligne, puis envoie-le-lui.
 - **Changer le lieu ou le numéro Wero** : utilise le bloc *Réglages* dans `/pro/`. Le changement est visible tout de suite sur le site.
+- **Changer la musique** : dans `/pro/`, bloc *Réglages*, champ *Playlist du jukebox*. Colle des liens YouTube, un par ligne, ou un seul lien de playlist YouTube. La musique se lance quand l’invité clique « Entrer dans la soirée ». Une pastille en bas de l’écran permet de faire pause ou de passer au suivant. Sur iPhone, Safari demande parfois de toucher la vidéo du jukebox une première fois. Un morceau dont l’ayant droit interdit la lecture hors de YouTube est sauté automatiquement.
 - **Liste des invités** : clique « Exporter (CSV) ». Le fichier s’ouvre dans Excel ou Numbers.
 - **Garder Supabase éveillé** : un projet gratuit se met en pause après 7 jours sans visite. Le robot `.github/workflows/keepalive.yml` le réveille tous les 3 jours, il n’y a rien à faire. Si jamais le projet est en pause, clique *Restore* dans Supabase.
 - **Emails de connexion** : l’envoi intégré de Supabase est limité à quelques emails par heure. C’est suffisant pour une équipe d’organisateurs.

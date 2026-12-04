@@ -27,6 +27,10 @@ insert into public.settings (id, lieu)
 values (1, '20 rue Raphael Daillan, 13910 Maillane')
 on conflict (id) do nothing;
 
+-- Playlist du jukebox : liens YouTube, un par ligne (ou un lien de playlist)
+alter table public.settings add column if not exists playlist text not null
+  default E'https://www.youtube.com/watch?v=xa-Wt86xyTg\nhttps://www.youtube.com/watch?v=2Rp7r5ZcmXk\nhttps://www.youtube.com/watch?v=1mRU-6F9CZU\nhttps://www.youtube.com/watch?v=V9Suvx0K5Eo';
+
 -- Réservations. `token` est le secret du lien perso de chaque invité.
 create table if not exists public.registrations (
   id           uuid primary key default gen_random_uuid(),

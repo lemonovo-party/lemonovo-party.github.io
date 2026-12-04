@@ -140,9 +140,9 @@
 
   async function loadSettings() {
     if (!sb) return;
-    const { data, error } = await sb.from("settings").select("lieu,wero_phone,wero_name").eq("id", 1).maybeSingle();
+    const { data, error } = await sb.from("settings").select("lieu,wero_phone,wero_name,playlist").eq("id", 1).maybeSingle();
     if (error) throw error;
-    if (data) S.settings = { lieu: data.lieu, weroPhone: data.wero_phone, weroName: data.wero_name };
+    if (data) { S.settings = { lieu: data.lieu, weroPhone: data.wero_phone, weroName: data.wero_name }; Jukebox.setSource(data.playlist); }
     renderSettings();
   }
   async function loadBasket() {
@@ -484,7 +484,7 @@
     const sleeves = [...document.querySelectorAll(".sleeve")];
     let actx = null, busyUntil = 0;
     function beat() {
-      if (lsGet("lemonovo-sound") === "off") return;
+      if (lsGet("lemonovo-sound") === "off" || Jukebox.isPlaying()) return;
       try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
       if (actx.state === "suspended") actx.resume().catch(() => {});
       const now = actx.currentTime; if (now < busyUntil) return;
@@ -936,6 +936,85 @@
     return { connect, hooks, say: (t, s, d) => { say(t, s, d); Snd.play("loaded"); }, playing: () => st === "play" };
   })();
 
+  /* ---------- JUKEBOX : lecteur YouTube officiel + pastille de contrôle ---------- */
+  const Jukebox = (() => {
+    const DEFAULT = "https://www.youtube.com/watch?v=xa-Wt86xyTg\nhttps://www.youtube.com/watch?v=2Rp7r5ZcmXk\nhttps://www.youtube.com/watch?v=1mRU-6F9CZU\nhttps://www.youtube.com/watch?v=V9Suvx0K5Eo";
+    const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
+    const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>';
+    const pill = $("#jpill"), playBtn = $("#jp-play"), title = $("#jp-title"), now = $("#jb-now"), led = $("#jb-led");
+    let player = null, ready = false, wantPlay = false, playing = false, list = null, ids = [], fails = 0, stuckT = 0, apiAsked = false;
+    const parse = text => {
+      const s = String(text || "");
+      const lm = s.match(/[?&]list=([A-Za-z0-9_-]{10,})/);
+      const v = [...s.matchAll(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/g)].map(m => m[1]);
+      return { list: lm ? lm[1] : null, ids: [...new Set(v)] };
+    };
+    function setSource(text) {
+      let p = parse(text);
+      if (!p.list && !p.ids.length) p = parse(DEFAULT);
+      const changed = p.list !== list || p.ids.join() !== ids.join();
+      list = p.list; ids = p.ids;
+      $("#jb-yt").href = list ? "https://www.youtube.com/playlist?list=" + list : "https://www.youtube.com/watch?v=" + ids[0];
+      if (ready && changed) { cue(); if (playing) player.playVideo(); }
+    }
+    function cue() {
+      if (list) player.cuePlaylist({ list, listType: "playlist" }); else player.cuePlaylist(ids);
+      setTimeout(() => { try { player.setLoop(true); } catch {} }, 400);
+    }
+    function load() {
+      if (apiAsked) return; apiAsked = true;
+      if (!ids.length && !list) setSource(DEFAULT);
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev?.(); create(); };
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api"; s.async = true;
+      s.onerror = () => { now.textContent = "Le lecteur ne répond pas"; title.textContent = "Ouvre la playlist sur YouTube"; };
+      document.head.append(s);
+    }
+    function create() {
+      player = new YT.Player("yt", {
+        host: "https://www.youtube-nocookie.com", width: "100%", height: "100%",
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady() { ready = true; try { player.setVolume(70); } catch {} cue(); if (wantPlay) setTimeout(() => player.playVideo(), 350); },
+          onStateChange(e) {
+            playing = e.data === YT.PlayerState.PLAYING;
+            if (playing) { fails = 0; clearTimeout(stuckT); show(); const t = player.getVideoData?.().title; if (t) { now.textContent = t; title.textContent = t; } }
+            render();
+          },
+          onError() {
+            fails++;
+            if (fails < Math.max(2, ids.length + 1)) { try { player.nextVideo(); } catch {} }
+            else { now.textContent = "Ce morceau ne se lit pas ici"; title.textContent = "Ouvre-le sur YouTube ↗"; render(); }
+          }
+        }
+      });
+    }
+    function render() {
+      pill.classList.toggle("playing", playing); led?.classList.toggle("on", playing);
+      playBtn.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+      playBtn.setAttribute("aria-label", playing ? "Mettre la musique en pause" : "Lancer la musique");
+      $(".jp-label").textContent = playing ? "Jukebox" : (ready && !wantPlay && title.textContent !== "Touche ▶ pour la musique" ? "En pause" : "Jukebox");
+    }
+    function show() { pill.hidden = false; }
+    function play() {
+      wantPlay = true; lsSet("lemonovo-music", "on"); show();
+      if (ready) player.playVideo(); else load();
+      clearTimeout(stuckT);
+      // sur iPhone, le navigateur peut exiger un toucher direct sur la vidéo
+      stuckT = setTimeout(() => { if (!playing) { title.textContent = "Touche la vidéo du jukebox ↑"; } }, 3500);
+    }
+    function pause() { wantPlay = false; lsSet("lemonovo-music", "off"); if (ready) player.pauseVideo(); }
+    playBtn.addEventListener("click", () => { buzz(8); playing ? pause() : play(); });
+    $("#jp-next").addEventListener("click", () => { buzz(8); if (!ready) return play(); fails = 0; player.nextVideo(); if (!playing) player.playVideo(); });
+    $("#jp-go").addEventListener("click", () => document.querySelector("#jukebox").scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "center" }));
+    return {
+      setSource, load, show,
+      start() { if (lsGet("lemonovo-music") !== "off") play(); else show(); },
+      isPlaying: () => playing
+    };
+  })();
+
   /* ---------- GATE: the party loads while you play ---------- */
   const Gate = (() => {
     const CELLS = 10;
@@ -984,7 +1063,7 @@
       Arcade.hooks.start = () => { playing = true; if (!done) paint(); };
       Arcade.hooks.lemon = () => { if (!done && count < CELLS - 1) { count++; paint(count - 1); } };
       Arcade.hooks.over = () => { playing = false; ready(); };
-      enter.addEventListener("click", () => unlock(true));
+      enter.addEventListener("click", () => { Jukebox.start(); unlock(true); });
     }
     return { unlock, isOpen: () => open };
   })();
@@ -992,6 +1071,8 @@
   /* ---------- démarrage ---------- */
   function renderAll() { renderSettings(); renderReg(); renderBasket(); }
   renderAll();
+  Jukebox.load();
+  if (!Gate.isOpen()) Jukebox.show();
   (async () => {
     if (!sb) { S.mineLoaded = true; renderAll(); Arcade.connect(); return; }
     const res = await Promise.allSettled([loadSettings(), loadBasket(), loadMine()]);
