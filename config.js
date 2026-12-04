@@ -9,6 +9,6 @@
 //  la clé « service_role ».
 // =====================================================================
 window.LEMONOVO_CONFIG = {
-  supabaseUrl: "https://XXXX.supabase.co",
-  supabaseAnonKey: "COLLE-ICI-TA-CLE-ANON"
+  supabaseUrl: "https://pftvgvpgsufnfrolqgxu.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmdHZndnBnc3VmbmZyb2xxZ3h1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDUyNTIsImV4cCI6MjExMTk4MTI1Mn0.Djm-m-MdNKpRYIo9EJto1riLD7W6IYWnUFiKNfUScPQ"
 };
