@@ -143,6 +143,9 @@
     const { data, error } = await sb.from("settings").select("lieu,wero_phone,wero_name,playlist").eq("id", 1).maybeSingle();
     if (error) throw error;
     if (data) { S.settings = { lieu: data.lieu, weroPhone: data.wero_phone, weroName: data.wero_name }; Jukebox.setSource(data.playlist); }
+    // morceaux des pochettes (colonnes ajoutées par supabase/maj-pochettes.sql ; facultatives)
+    const t = await sb.from("settings").select("track_a,track_b,track_c").eq("id", 1).maybeSingle();
+    if (!t.error && t.data) S.tracks = { a: t.data.track_a, b: t.data.track_b, c: t.data.track_c };
     renderSettings();
   }
   async function loadBasket() {
@@ -525,15 +528,37 @@
       g.gain.exponentialRampToValueAtTime(.0001, t + len);
       src.connect(bp).connect(g).connect(actx.destination); src.start(t); src.stop(t + len);
     }
+    const SLEEVE = {
+      a: { url: "https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", label: "Face A · Simba Music — Does It Matter (Ajna Remix)" },
+      b: { url: "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50", label: "Face B · Capullo Sound — Come On" },
+      c: { url: "https://www.youtube.com/watch?v=a1Femq4NPxs&t=85", label: "Face C · Jojo & José — Baile Inolvidable" }
+    };
+    function sleeveClip(s) {
+      const k = s.dataset.dj, def = SLEEVE[k]; if (!def) return null;
+      const url = (S.tracks && S.tracks[k]) || def.url;
+      const id = (url.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/) || [])[1];
+      if (!id) return null;
+      const tm = url.match(/[?&#](?:t|start)=([0-9hms]+)/);
+      let start = 0;
+      if (tm) { const v = tm[1]; if (/^\d+$/.test(v)) start = +v; else { const h = /(\d+)h/.exec(v), m = /(\d+)m/.exec(v), sx = /(\d+)s/.exec(v); start = (h ? h[1] * 3600 : 0) + (m ? m[1] * 60 : 0) + (sx ? +sx[1] : 0); } }
+      return { key: k, id, start, label: def.label };
+    }
     function drop(s) {
       sleeves.forEach(o => { if (o !== s) o.classList.remove("playing"); });
       s.classList.remove("playing"); void s.offsetWidth; s.classList.add("out", "playing");
       if (matchMedia("(hover: none)").matches) s.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "nearest", inline: "center" });
       setTimeout(() => FX.at(s.querySelector(".vinyl"), { n: 46, kind: "party", power: 1.25 }), 140);
-      buzz([12, 40, 12, 40, 24]); scratch(); setTimeout(beat, 450);
+      buzz([12, 40, 12, 40, 24]); scratch();
+      const c = sleeveClip(s);
+      if (c && typeof Jukebox !== "undefined") setTimeout(() => Jukebox.playClip(c), 420); else setTimeout(beat, 450);
       clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove("playing"), 4500);
     }
     sleeves.forEach(s => s.querySelector(".cover").append(el("span", { class: "onair", text: "On air" })));
+    // la pochette dont le morceau passe garde son disque qui tourne et son badge ON AIR
+    setInterval(() => {
+      const k = typeof Jukebox !== "undefined" && Jukebox.isPlaying() ? Jukebox.clipKey() : null;
+      sleeves.forEach(s => s.classList.toggle("live", k === s.dataset.dj));
+    }, 700);
     sleeves.forEach(s => {
       s.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") s.classList.add("out"); });
       s.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !s.classList.contains("playing")) s.classList.remove("out"); });
@@ -963,6 +988,7 @@
     const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>';
     const pill = $("#jpill"), playBtn = $("#jp-play"), title = $("#jp-title"), now = $("#jb-now"), led = $("#jb-led");
     let player = null, ready = false, wantPlay = false, playing = false, list = null, ids = [], fails = 0, stuckT = 0, apiAsked = false;
+    let clip = null, pendingClip = null;
     const parse = text => {
       const s = String(text || "");
       const lm = s.match(/[?&]list=([A-Za-z0-9_-]{10,})/);
@@ -977,8 +1003,9 @@
       $("#jb-yt").href = list ? "https://www.youtube.com/playlist?list=" + list : "https://www.youtube.com/watch?v=" + ids[0];
       if (ready && changed) { cue(); if (playing) player.playVideo(); }
     }
-    function cue() {
-      if (list) player.cuePlaylist({ list, listType: "playlist" }); else player.cuePlaylist(ids);
+    function cue(autoplay) {
+      if (autoplay) { if (list) player.loadPlaylist({ list, listType: "playlist" }); else player.loadPlaylist(ids); }
+      else if (list) player.cuePlaylist({ list, listType: "playlist" }); else player.cuePlaylist(ids);
       setTimeout(() => { try { player.setLoop(true); } catch {} }, 400);
     }
     function load() {
@@ -996,13 +1023,19 @@
         host: "https://www.youtube-nocookie.com", width: "100%", height: "100%",
         playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
         events: {
-          onReady() { ready = true; try { player.setVolume(70); } catch {} cue(); if (wantPlay) setTimeout(() => player.playVideo(), 350); },
+          onReady() {
+            ready = true; try { player.setVolume(70); } catch {}
+            if (pendingClip) { const c = pendingClip; pendingClip = null; playClip(c); return; }
+            cue(); if (wantPlay) setTimeout(() => player.playVideo(), 350);
+          },
           onStateChange(e) {
             playing = e.data === YT.PlayerState.PLAYING;
-            if (playing) { fails = 0; clearTimeout(stuckT); show(); const t = player.getVideoData?.().title; if (t) { now.textContent = t; title.textContent = t; } }
+            if (playing) { fails = 0; clearTimeout(stuckT); show(); const t = clip ? clip.label : player.getVideoData?.().title; if (t) { now.textContent = t; title.textContent = t; } }
+            if (clip && e.data === YT.PlayerState.ENDED) backToPlaylist();
             render();
           },
           onError() {
+            if (clip) { toast("Ce morceau ne peut pas être lu ici"); backToPlaylist(); return; }
             fails++;
             if (fails < Math.max(2, ids.length + 1)) { try { player.nextVideo(); } catch {} }
             else { now.textContent = "Ce morceau ne se lit pas ici"; title.textContent = "Ouvre-le sur YouTube ↗"; render(); }
@@ -1026,10 +1059,23 @@
     }
     function pause() { wantPlay = false; lsSet("lemonovo-music", "off"); if (ready) player.pauseVideo(); }
     playBtn.addEventListener("click", () => { buzz(8); playing ? pause() : play(); });
-    $("#jp-next").addEventListener("click", () => { buzz(8); if (!ready) return play(); fails = 0; player.nextVideo(); if (!playing) player.playVideo(); });
+    // un morceau de pochette : lancé au refrain, puis retour à la playlist
+    function playClip(c) {
+      if (!c || !c.id) return false;
+      clip = c; wantPlay = true; show();
+      title.textContent = c.label; now.textContent = c.label;
+      if (!ready) { pendingClip = c; load(); return true; }
+      player.loadVideoById({ videoId: c.id, startSeconds: c.start || 0 });
+      clearTimeout(stuckT);
+      stuckT = setTimeout(() => { if (!playing) title.textContent = "Touche la vidéo du jukebox ↑"; }, 3500);
+      return true;
+    }
+    function backToPlaylist() { clip = null; if (ready) cue(true); }
+    $("#jp-next").addEventListener("click", () => { buzz(8); if (!ready) return play(); fails = 0; if (clip) return backToPlaylist(); player.nextVideo(); if (!playing) player.playVideo(); });
     $("#jp-go").addEventListener("click", () => document.querySelector("#jukebox").scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "center" }));
     return {
-      setSource, load, show,
+      setSource, load, show, playClip,
+      clipKey: () => clip ? clip.key : null,
       start() { if (lsGet("lemonovo-music") !== "off") play(); else show(); },
       isPlaying: () => playing
     };

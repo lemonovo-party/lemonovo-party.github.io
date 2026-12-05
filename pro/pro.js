@@ -68,6 +68,7 @@
   async function loadSettings() {
     const { data } = await sb.from("settings").select("*").eq("id", 1).maybeSingle();
     if (!data) return;
+    $("#s-ta").value = data.track_a || ""; $("#s-tb").value = data.track_b || ""; $("#s-tc").value = data.track_c || "";
     $("#s-lieu").value = data.lieu || ""; $("#s-phone").value = data.wero_phone || ""; $("#s-name").value = data.wero_name || ""; $("#s-playlist").value = data.playlist || "";
   }
   async function loadScores() {
@@ -166,7 +167,9 @@
     const { error } = await sb.from("settings").update({
       lieu: $("#s-lieu").value.trim(), wero_phone: $("#s-phone").value.trim(), wero_name: $("#s-name").value.trim(), playlist: $("#s-playlist").value.trim(), updated_at: new Date().toISOString()
     }).eq("id", 1);
-    toast(error ? "Impossible d’enregistrer les réglages" : "Réglages enregistrés");
+    if (error) return toast("Impossible d’enregistrer les réglages");
+    const t = await sb.from("settings").update({ track_a: $("#s-ta").value.trim(), track_b: $("#s-tb").value.trim(), track_c: $("#s-tc").value.trim() }).eq("id", 1);
+    toast(t.error ? "Réglages enregistrés, sauf les morceaux des pochettes : lance supabase/maj-pochettes.sql" : "Réglages enregistrés");
   });
 
   /* ---------- scores ---------- */

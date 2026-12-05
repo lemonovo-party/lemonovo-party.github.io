@@ -426,3 +426,9 @@ html.gated .jpill{display:none}
 .onair::before{content:"";width:7px;height:7px;border-radius:50%;background:#ff5a3c;box-shadow:0 0 8px #ff5a3c;animation:blink .8s steps(2) infinite}
 .sleeve.playing .onair{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.sleeve.playing,.sleeve.playing .disc{animation:none}}
+
+/* la pochette dont le morceau passe dans le jukebox */
+.sleeve.live:not(.playing) .vinyl{transform:translateY(-46%)}
+.sleeve.live .disc{animation-play-state:running}
+.sleeve.live .onair{opacity:1;transform:none}
+.sleeve.live .cover{box-shadow:0 18px 36px rgba(0,0,0,.45),0 0 0 2px var(--yellow),0 0 28px rgba(241,225,29,.35)}
