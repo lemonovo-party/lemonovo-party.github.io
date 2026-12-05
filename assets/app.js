@@ -530,14 +530,14 @@
     }
     const SLEEVE = {
       a: { url: "https://www.youtube.com/watch?v=o8QlowbrgJY&t=270", label: "Face A · Simba Music — Does It Matter (Ajna Remix)" },
-      // clip officiel, puis l'audio officiel (Daft Life) et d'autres versions si l'ayant droit bloque la lecture
-      b: { url: "https://www.youtube.com/watch?v=sQ1OlZ50GLE&t=60", alts: ["B5vgFAAdhUE", "Q6DWlAd8ZEg", "X0IHtu9O1xo"], label: "Face B · Capullo Sound — Television Rules the Nation (Daft Punk)" },
+      // Alive 2007 (audio officiel), puis la version de l'album Alive 2007 si l'ayant droit bloque la lecture
+      b: { url: "https://www.youtube.com/watch?v=Hg3G1E2tNCA&t=137", alts: ["fpRotH8INNM"], label: "Face B · Capullo Sound — Television Rules the Nation / Crescendolls (Alive 2007)" },
       c: { url: "https://www.youtube.com/watch?v=a1Femq4NPxs&t=85", label: "Face C · Jojo & José — Baile Inolvidable" }
     };
     function sleeveClip(s) {
       const k = s.dataset.dj, def = SLEEVE[k]; if (!def) return null;
       // les anciens réglages par défaut ne comptent pas comme un choix de l'organisatrice
-      const OLD = ["https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50", "https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45"];
+      const OLD = ["https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50", "https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45", "https://www.youtube.com/watch?v=sQ1OlZ50GLE&t=60"];
       const custom = S.tracks && S.tracks[k] && !OLD.includes(S.tracks[k].trim()) ? S.tracks[k].trim() : null;
       const url = custom || def.url;
       const id = (url.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/) || [])[1];
@@ -554,66 +554,15 @@
       setTimeout(() => FX.at(s.querySelector(".vinyl"), { n: 46, kind: "party", power: 1.25 }), 140);
       buzz([12, 40, 12, 40, 24]); scratch();
       const c = sleeveClip(s);
-      if (c) playSleeve(s); else setTimeout(beat, 450);
+      // le morceau part tout de suite dans le lecteur du jukebox (le portrait reste sur la pochette)
+      if (!(c && typeof Jukebox !== "undefined" && Jukebox.playClip(c))) setTimeout(beat, 450);
       clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove("playing"), 4500);
     }
     sleeves.forEach(s => s.querySelector(".cover").append(el("span", { class: "onair", text: "On air" })));
-    /* lecteur YouTube dans la pochette : le morceau démarre là où l'on a touché */
-    const SP = {}; let active = null, resumeJuke = false;
-    const waitYT = () => new Promise((res, rej) => {
-      if (window.YT && YT.Player) return res();
-      if (typeof Jukebox !== "undefined") Jukebox.load();
-      let n = 0; const t = setInterval(() => { if (window.YT && YT.Player) { clearInterval(t); res(); } else if (++n > 80) { clearInterval(t); rej(); } }, 100);
-    });
-    sleeves.forEach(s => {
-      const cover = s.querySelector(".cover");
-      cover.append(
-        el("div", { class: "sp-slot" }, el("div", { id: "sp-" + s.dataset.dj })),
-        el("div", { class: "sp-msg", hidden: true }),
-        el("button", { class: "sp-close", type: "button", "aria-label": "Arrêter le morceau", onclick: e => { e.stopPropagation(); stopSleeve(s, true); } }, "✕"));
-    });
-    function showMsg(s, c) {
-      const m = s.querySelector(".sp-msg");
-      m.replaceChildren(
-        el("b", { text: "Bloqué ici" }),
-        el("span", { text: "L’ayant droit de ce morceau n’autorise sa lecture que sur YouTube." }),
-        el("a", { class: "btn small", href: `https://www.youtube.com/watch?v=${c.firstId}&t=${c.start}s`, target: "_blank", rel: "noopener" }, "Écouter sur YouTube ↗"));
-      m.hidden = false;
-    }
-    async function playSleeve(s) {
-      const c = sleeveClip(s); if (!c) return;
-      c.firstId = c.id;
-      Object.values(SP).forEach(o => { if (o.s !== s) stopSleeve(o.s, false); });
-      if (typeof Jukebox !== "undefined") resumeJuke = Jukebox.duck() || resumeJuke;
-      s.classList.add("video-on"); active = s; s.querySelector(".sp-msg").hidden = true;
-      const k = s.dataset.dj; let o = SP[k];
-      if (o && o.player && o.player.seekTo) { try { o.player.seekTo(o.c.start, true); o.player.playVideo(); } catch {} return; }
-      try { await waitYT(); } catch { showMsg(s, c); return; }
-      SP[k] = o = { s, c, playing: false };
-      o.player = new YT.Player("sp-" + k, {
-        host: "https://www.youtube-nocookie.com", width: "100%", height: "100%", videoId: c.id,
-        playerVars: { autoplay: 1, start: c.start, playsinline: 1, rel: 0, modestbranding: 1 },
-        events: {
-          onReady(e) { try { e.target.playVideo(); } catch {} setTimeout(() => { if (!o.playing && active === s && s.querySelector(".sp-msg").hidden) toast("Touche ▶ sur la pochette pour lancer le son"); }, 3000); },
-          onStateChange(e) { o.playing = e.data === YT.PlayerState.PLAYING; if (e.data === YT.PlayerState.ENDED) stopSleeve(s, true); },
-          onError() {
-            if (c.alts.length) { c.id = c.alts.shift(); try { o.player.loadVideoById({ videoId: c.id, startSeconds: c.start }); } catch {} }
-            else showMsg(s, c);
-          }
-        }
-      });
-    }
-    function stopSleeve(s, resume) {
-      const o = SP[s.dataset.dj];
-      if (o && o.player && o.player.pauseVideo) { try { o.player.pauseVideo(); } catch {} o.playing = false; }
-      s.classList.remove("video-on", "live"); s.querySelector(".sp-msg").hidden = true;
-      if (active === s) active = null;
-      if (resume && resumeJuke && typeof Jukebox !== "undefined") { resumeJuke = false; Jukebox.resume(); }
-    }
 
     // la pochette dont le morceau passe garde son disque qui tourne et son badge ON AIR
     setInterval(() => {
-      const k = active && SP[active.dataset.dj] && SP[active.dataset.dj].playing ? active.dataset.dj : null;
+      const k = typeof Jukebox !== "undefined" && Jukebox.isPlaying() ? Jukebox.clipKey() : null;
       sleeves.forEach(s => s.classList.toggle("live", k === s.dataset.dj));
     }, 700);
     sleeves.forEach(s => {
