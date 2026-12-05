@@ -3,6 +3,6 @@
 -- ---------------------------------------------------------------------
 -- Morceaux des pochettes DJ (lien YouTube + moment du refrain, &t=secondes)
 -- ---------------------------------------------------------------------
-alter table public.settings add column if not exists track_a text not null default 'https://www.youtube.com/watch?v=o8QlowbrgJY&t=48';
-alter table public.settings add column if not exists track_b text not null default 'https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50';
+alter table public.settings add column if not exists track_a text not null default 'https://www.youtube.com/watch?v=o8QlowbrgJY&t=270';
+alter table public.settings add column if not exists track_b text not null default 'https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45';
 alter table public.settings add column if not exists track_c text not null default 'https://www.youtube.com/watch?v=a1Femq4NPxs&t=85';

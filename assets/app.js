@@ -529,19 +529,23 @@
       src.connect(bp).connect(g).connect(actx.destination); src.start(t); src.stop(t + len);
     }
     const SLEEVE = {
-      a: { url: "https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", label: "Face A · Simba Music — Does It Matter (Ajna Remix)" },
-      b: { url: "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50", label: "Face B · Capullo Sound — Come On" },
+      a: { url: "https://www.youtube.com/watch?v=o8QlowbrgJY&t=270", label: "Face A · Simba Music — Does It Matter (Ajna Remix)" },
+      // version officielle (The Orchard), puis deux versions de secours si l'ayant droit bloque la lecture
+      b: { url: "https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45", alts: ["7Y4zniaiEUY", "NFc3vg_lzGU"], label: "Face B · Capullo Sound — Come On (Javi Mula)" },
       c: { url: "https://www.youtube.com/watch?v=a1Femq4NPxs&t=85", label: "Face C · Jojo & José — Baile Inolvidable" }
     };
     function sleeveClip(s) {
       const k = s.dataset.dj, def = SLEEVE[k]; if (!def) return null;
-      const url = (S.tracks && S.tracks[k]) || def.url;
+      // les anciens réglages par défaut ne comptent pas comme un choix de l'organisatrice
+      const OLD = ["https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50"];
+      const custom = S.tracks && S.tracks[k] && !OLD.includes(S.tracks[k].trim()) ? S.tracks[k].trim() : null;
+      const url = custom || def.url;
       const id = (url.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/) || [])[1];
       if (!id) return null;
       const tm = url.match(/[?&#](?:t|start)=([0-9hms]+)/);
       let start = 0;
       if (tm) { const v = tm[1]; if (/^\d+$/.test(v)) start = +v; else { const h = /(\d+)h/.exec(v), m = /(\d+)m/.exec(v), sx = /(\d+)s/.exec(v); start = (h ? h[1] * 3600 : 0) + (m ? m[1] * 60 : 0) + (sx ? +sx[1] : 0); } }
-      return { key: k, id, start, label: def.label };
+      return { key: k, id, start, label: def.label, alts: custom ? [] : (def.alts || []).slice() };
     }
     function drop(s) {
       sleeves.forEach(o => { if (o !== s) o.classList.remove("playing"); });
@@ -1035,6 +1039,7 @@
             render();
           },
           onError() {
+            if (clip && clip.alts && clip.alts.length) { const id = clip.alts.shift(); player.loadVideoById({ videoId: id, startSeconds: clip.start || 0 }); return; }
             if (clip) { toast("Ce morceau ne peut pas être lu ici"); backToPlaylist(); return; }
             fails++;
             if (fails < Math.max(2, ids.length + 1)) { try { player.nextVideo(); } catch {} }
