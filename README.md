@@ -4,8 +4,8 @@ Site de la soirée « Le revivre du jour de l’an », samedi 30 janvier 2027.
 
 | Partie | Adresse (une fois en ligne) | Pour qui |
 |---|---|---|
-| **Réservation** | `https://TON-PSEUDO.github.io/lemonovo/` | les invités : écran de chargement (une partie à jouer pour entrer), infos, line-up, jukebox, inscription, Wero, panier, jeu et Hall of fame |
-| **Pro** | `https://TON-PSEUDO.github.io/lemonovo/pro/` | les organisateurs : inscrits en direct, Wero reçus, lien perso de chaque invité, export CSV, réglages, scores |
+| **Réservation** | `https://lemonovo-party.github.io/` | les invités : écran de chargement (une partie à jouer pour entrer), infos, line-up, jukebox, inscription, Wero, panier, jeu et Hall of fame |
+| **Pro** | `https://lemonovo-party.github.io/pro/` | les organisateurs : inscrits en direct, Wero reçus, lien perso de chaque invité, export CSV, réglages, scores |
 
 - **Hébergement** : GitHub Pages (gratuit).
 - **Données** : [Supabase](https://supabase.com) (gratuit).
@@ -30,7 +30,7 @@ Site de la soirée « Le revivre du jour de l’an », samedi 30 janvier 2027.
 
 Dans Supabase : **Authentication → URL Configuration**.
 
-- **Site URL** : `https://TON-PSEUDO.github.io/lemonovo/pro/`
+- **Site URL** : `https://lemonovo-party.github.io/pro/`
 - **Redirect URLs** : ajoute la même adresse.
 
 ### 3. Brancher le site sur la base

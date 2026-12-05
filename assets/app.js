@@ -265,7 +265,7 @@
     const amt = el("span", { class: "amt", text: euro(d.partySize * PRICE) });
     const priceNode = el("div", { class: "price" }, amt, el("small", { text: "Total Wero" }));
     f.append(el("div", { class: "stub" },
-      el("div", { class: "t" }, S.editing ? "Modifier ma réservation" : "Réserve ta place", el("small", { text: "25 € par personne · open bar" })),
+      el("div", { class: "t" }, S.editing ? "Modifier ma réservation" : "Réserve ta place", el("small", { text: "25 € par personne · repas + open bar" })),
       priceNode));
     const grid = el("div", { class: "form" });
     const inp = (id, label, key, attrs = {}, full) => {
@@ -374,7 +374,7 @@
     } catch (e) {
       const m = errText(e);
       S.error = m.includes("email_exists") ? "Cet email a déjà une réservation. Ouvre ton lien perso, ou demande-le aux organisateurs."
-        : m.includes("invalid_input") ? "Un champ n’est pas bon : vérifie les noms et l’email."
+        : m.includes("invalid_input") ? "Un champ est mal rempli : vérifie les noms et l’email."
         : m.includes("full") ? "La liste est complète, préviens les organisateurs."
         : m.includes("not_found") ? "Cette réservation n’existe plus. Recharge la page."
         : "L’envoi a échoué. Vérifie ta connexion et réessaie.";
@@ -471,7 +471,7 @@
     const pad = n => String(n).padStart(2, "0");
     function tickCd() {
       let ms = target - Date.now();
-      if (ms <= 0) { $("#countdown").replaceChildren(el("div", { class: "cd-cap", style: "font-size:14px;color:var(--yellow)", text: ms > -8 * 3600e3 ? "C’est ce soir, sortez les paillettes !" : "Merci les agrumes, à l’année prochaine" })); return; }
+      if (ms <= 0) { $("#countdown").replaceChildren(el("div", { class: "cd-cap", style: "font-size:14px;color:var(--yellow)", text: ms > -8 * 3600e3 ? "C’est ce soir, sortez les paillettes !" : "Merci, les agrumes, à l’année prochaine !" })); return; }
       const v = { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60 };
       for (const k in v) {
         const txt = k === "d" ? String(v[k]) : pad(v[k]);
