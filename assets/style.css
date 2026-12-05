@@ -283,7 +283,7 @@ html.gated,html.gated body{overflow:hidden}
 @media (hover:none){.hover-hint{display:none}.touch-hint{display:inline}}
 @media (min-width:700px){#crate{--item:214px}}
 .crate{--item:clamp(220px,68vw,236px);display:flex;gap:24px;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;
-  padding:calc(var(--item) * .44) 16px 40px;margin:4px -16px 0;scrollbar-width:thin;scrollbar-color:var(--olive) transparent;-webkit-overflow-scrolling:touch;background:var(--bg) var(--grain);background-attachment:fixed}
+  padding:calc(var(--item) * .52) 16px 40px;margin:4px -16px 0;scrollbar-width:thin;scrollbar-color:var(--olive) transparent;-webkit-overflow-scrolling:touch;background:var(--bg) var(--grain);background-attachment:fixed}
 .sleeve{position:relative;flex:0 0 var(--item);aspect-ratio:1;scroll-snap-align:center;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;
   transition:transform .5s cubic-bezier(.2,.9,.3,1.2)}
 .sleeve:focus-visible .cover{outline:2px solid var(--yellow);outline-offset:4px}
@@ -414,3 +414,15 @@ html.gated .jpill{display:none}
 @media (prefers-reduced-motion:reduce){.jpill,.jpill.playing .jp-eq i{animation:none}}
 
 .band.long b{font-size:19px}.band.long .side{display:none}
+
+/* ---------- line-up : poser l'aiguille (retour visible au toucher) ---------- */
+.sleeve.playing{animation:sleeve-bump .55s cubic-bezier(.3,1.6,.45,1)}
+@keyframes sleeve-bump{30%{transform:scale(.93) rotate(-2.5deg)}}
+.sleeve.playing .vinyl{transform:translateY(-55%)}
+.sleeve.playing .disc{animation:scratch .75s ease-in-out 1,spin .8s linear .75s infinite;animation-play-state:running}
+@keyframes scratch{0%{transform:rotate(0)}20%{transform:rotate(-55deg)}45%{transform:rotate(30deg)}70%{transform:rotate(-40deg)}100%{transform:rotate(0)}}
+.onair{position:absolute;top:10px;left:10px;z-index:3;display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+  background:var(--ink-on-yellow);color:var(--yellow);padding:5px 9px;border-radius:999px;opacity:0;transform:translateY(-8px) scale(.7);transition:opacity .25s,transform .35s cubic-bezier(.3,1.7,.45,1);pointer-events:none}
+.onair::before{content:"";width:7px;height:7px;border-radius:50%;background:#ff5a3c;box-shadow:0 0 8px #ff5a3c;animation:blink .8s steps(2) infinite}
+.sleeve.playing .onair{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.sleeve.playing,.sleeve.playing .disc{animation:none}}

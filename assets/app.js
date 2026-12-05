@@ -507,13 +507,33 @@
         h.connect(hp).connect(hg).connect(actx.destination); h.start(t + spb / 2);
       }
     }
+    function scratch() {
+      if (lsGet("lemonovo-sound") === "off") return;
+      try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+      if (actx.state === "suspended") actx.resume().catch(() => {});
+      const t = actx.currentTime + .02, len = .5;
+      const buf = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain();
+      src.buffer = buf; bp.type = "bandpass"; bp.Q.value = 6;
+      // aller-retour de la main sur le disque
+      bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(2600, t + .12);
+      bp.frequency.exponentialRampToValueAtTime(380, t + .26); bp.frequency.exponentialRampToValueAtTime(2200, t + .38);
+      bp.frequency.exponentialRampToValueAtTime(600, t + .48);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .03);
+      g.gain.setValueAtTime(.5, t + .22); g.gain.exponentialRampToValueAtTime(.08, t + .26); g.gain.exponentialRampToValueAtTime(.45, t + .3);
+      g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      src.connect(bp).connect(g).connect(actx.destination); src.start(t); src.stop(t + len);
+    }
     function drop(s) {
       sleeves.forEach(o => { if (o !== s) o.classList.remove("playing"); });
-      s.classList.add("out", "playing");
-      FX.at(s.querySelector(".vinyl"), { n: 18, kind: "party", power: .7 });
-      buzz([8, 30, 8]); beat();
-      clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove("playing"), 4000);
+      s.classList.remove("playing"); void s.offsetWidth; s.classList.add("out", "playing");
+      if (matchMedia("(hover: none)").matches) s.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "nearest", inline: "center" });
+      setTimeout(() => FX.at(s.querySelector(".vinyl"), { n: 46, kind: "party", power: 1.25 }), 140);
+      buzz([12, 40, 12, 40, 24]); scratch(); setTimeout(beat, 450);
+      clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove("playing"), 4500);
     }
+    sleeves.forEach(s => s.querySelector(".cover").append(el("span", { class: "onair", text: "On air" })));
     sleeves.forEach(s => {
       s.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") s.classList.add("out"); });
       s.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !s.classList.contains("playing")) s.classList.remove("out"); });
