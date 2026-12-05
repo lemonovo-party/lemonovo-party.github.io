@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Yellowtail&display=swap">
-<link rel="stylesheet" href="../assets/style.css?v=202612051630">
+<link rel="stylesheet" href="../assets/style.css?v=202612051632">
 <style>
 /* Espace pro : une barre, un tableau de bord, une colonne de 1100px max. */
 .pro-wrap{max-width:1100px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
@@ -24,7 +24,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .login{max-width:440px;margin:12vh auto 40px;text-align:center}
 .login h1{font-family:var(--f-display);font-weight:400;text-transform:uppercase;color:var(--yellow);font-size:44px;line-height:1;margin:0 0 6px}
 .login .script{font-size:36px;margin:0 0 14px}
-.login form{display:grid;gap:12px;margin-top:20px;text-align:left}
+.login form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:20px;text-align:left}
 .pro input,.pro select,.pro textarea{background:var(--bg);color:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;width:100%;min-width:0}
 .pro textarea{min-height:96px;font-family:var(--f-mono);font-size:13px;resize:vertical}
 .pro input:focus,.pro textarea:focus{outline:none;border-color:var(--yellow);background:var(--bg)}
@@ -68,11 +68,14 @@ table{min-width:900px}
   <section class="login panel" id="login-view" hidden>
     <h1>Bureau des citrons</h1>
     <div class="script">réservé aux organisateurs</div>
-    <p class="msg">Entre ton email d’organisateur : tu reçois un lien de connexion, sans mot de passe.</p>
+    <p class="msg">Connecte-toi avec ton email d’organisateur et ton mot de passe. Tu restes connecté·e sur cet appareil.</p>
     <form id="login-form">
       <label for="login-email">Email</label>
-      <input id="login-email" type="email" autocomplete="email" inputmode="email" required placeholder="toi@exemple.fr">
-      <button class="btn" type="submit" id="login-btn">Recevoir mon lien</button>
+      <input id="login-email" type="email" autocomplete="username" inputmode="email" required placeholder="toi@exemple.fr">
+      <label for="login-pass">Mot de passe</label>
+      <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button class="btn" type="submit" id="login-btn">Se connecter</button>
+      <button class="mini" type="button" id="login-magic" style="justify-self:start;white-space:normal;text-align:left;line-height:1.4">Pas de mot de passe ? Recevoir un lien par email</button>
       <p class="msg" id="login-msg" role="status"></p>
     </form>
   </section>
@@ -144,7 +147,7 @@ table{min-width:900px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="../config.js?v=202612051630"></script>
-<script src="pro.js?v=202612051630"></script>
+<script src="../config.js?v=202612051632"></script>
+<script src="pro.js?v=202612051632"></script>
 </body>
 </html>

@@ -36,15 +36,32 @@
   };
 
   /* ---------- connexion ---------- */
+  const loginEmail = () => {
+    const email = $("#login-email").value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { const m = $("#login-msg"); m.className = "msg err"; m.textContent = "Cet email n’a pas l’air valide."; return null; }
+    return email;
+  };
+  // connexion par mot de passe : aucun email envoyé, donc pas de limite d'envoi
   $("#login-form").addEventListener("submit", async e => {
     e.preventDefault();
-    const email = $("#login-email").value.trim().toLowerCase();
+    const email = loginEmail(); if (!email) return;
+    const password = $("#login-pass").value;
     const msg = $("#login-msg"), btn = $("#login-btn");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.className = "msg err"; msg.textContent = "Cet email n’a pas l’air valide."; return; }
-    btn.disabled = true; msg.className = "msg"; msg.textContent = "Envoi…";
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (!password) { msg.className = "msg err"; msg.textContent = "Entre ton mot de passe, ou demande un lien par email juste en dessous."; return; }
+    btn.disabled = true; msg.className = "msg"; msg.textContent = "Connexion…";
+    const { error } = await sb.auth.signInWithPassword({ email, password });
     btn.disabled = false;
-    if (error) { msg.className = "msg err"; msg.textContent = /rate|seconds/i.test(error.message) ? "Trop de demandes d’un coup. Attends une minute et réessaie." : "L’envoi a échoué : " + error.message; return; }
+    if (error) { msg.className = "msg err"; msg.textContent = /invalid|credentials/i.test(error.message) ? "Email ou mot de passe incorrect." : "La connexion a échoué, réessaie dans un instant."; return; }
+    msg.textContent = "";
+  });
+  // secours : lien par email (limité par Supabase à quelques envois par heure)
+  $("#login-magic").addEventListener("click", async () => {
+    const email = loginEmail(); if (!email) return;
+    const msg = $("#login-msg"), b = $("#login-magic");
+    b.disabled = true; msg.className = "msg"; msg.textContent = "Envoi…";
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    b.disabled = false;
+    if (error) { msg.className = "msg err"; msg.textContent = "Le lien n’a pas pu partir (les envois par email sont limités). Connecte-toi plutôt avec ton mot de passe."; return; }
     msg.textContent = `Lien envoyé à ${email}. Ouvre-le sur cet appareil (pense à regarder les spams).`;
   });
   const logout = async () => { await sb.auth.signOut(); stop(); show("#login-view"); $("#who").hidden = true; };
