@@ -530,14 +530,14 @@
     }
     const SLEEVE = {
       a: { url: "https://www.youtube.com/watch?v=o8QlowbrgJY&t=270", label: "Face A · Simba Music — Does It Matter (Ajna Remix)" },
-      // version officielle (The Orchard), puis deux versions de secours si l'ayant droit bloque la lecture
-      b: { url: "https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45", alts: ["7Y4zniaiEUY", "NFc3vg_lzGU", "LJL0eh9wbrg", "91gHQ-MgQh0", "IC8mQRNOWkA", "ddCNVY52bio"], label: "Face B · Capullo Sound — Come On (Javi Mula)" },
+      // clip officiel, puis l'audio officiel (Daft Life) et d'autres versions si l'ayant droit bloque la lecture
+      b: { url: "https://www.youtube.com/watch?v=sQ1OlZ50GLE&t=60", alts: ["B5vgFAAdhUE", "Q6DWlAd8ZEg", "X0IHtu9O1xo"], label: "Face B · Capullo Sound — Television Rules the Nation (Daft Punk)" },
       c: { url: "https://www.youtube.com/watch?v=a1Femq4NPxs&t=85", label: "Face C · Jojo & José — Baile Inolvidable" }
     };
     function sleeveClip(s) {
       const k = s.dataset.dj, def = SLEEVE[k]; if (!def) return null;
       // les anciens réglages par défaut ne comptent pas comme un choix de l'organisatrice
-      const OLD = ["https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50"];
+      const OLD = ["https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50", "https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45"];
       const custom = S.tracks && S.tracks[k] && !OLD.includes(S.tracks[k].trim()) ? S.tracks[k].trim() : null;
       const url = custom || def.url;
       const id = (url.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/) || [])[1];
