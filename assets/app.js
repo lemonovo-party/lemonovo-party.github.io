@@ -234,7 +234,7 @@
       const refNode = el("span", { class: "ref", text: ref });
       const benef = (S.settings.weroName || "").trim();
       t.append(el("div", { class: "wero" },
-        el("div", { class: "lbl", text: `Envoie ${euro(ps.left)} via Wero${benef ? " à " + benef : ""}` }),
+        el("div", { class: "lbl", text: `Envoie ${euro(ps.left)} par Wero${benef ? " à " + benef : ""}` }),
         el("div", { class: "row" }, numNode, el("button", { class: "btn small", type: "button", onclick: () => copy(weroPhone().replace(/\s/g, ""), numNode) }, "Copier le numéro")),
         el("div", { class: "row" }, el("div", {}, el("div", { class: "lbl", text: "Message du virement" }), refNode), el("button", { class: "btn small ghost", type: "button", onclick: () => copy(ref, refNode) }, "Copier")),
         el("div", { class: "hint", text: "Ta place est confirmée dès que les citrons voient ton Wero arriver. Le statut passe alors à « confirmé » ici." })
