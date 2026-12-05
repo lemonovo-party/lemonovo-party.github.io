@@ -530,14 +530,14 @@
     }
     const SLEEVE = {
       a: { url: "https://www.youtube.com/watch?v=o8QlowbrgJY&t=270", label: "Face A · Simba Music — Does It Matter (Ajna Remix)" },
-      // Alive 2007 (audio officiel), puis la version de l'album Alive 2007 si l'ayant droit bloque la lecture
-      b: { url: "https://www.youtube.com/watch?v=Hg3G1E2tNCA&t=137", alts: ["fpRotH8INNM"], label: "Face B · Capullo Sound — Television Rules the Nation / Crescendolls (Alive 2007)" },
+      // vidéo officielle Defected, puis d'autres uploads du même extended mix si l'ayant droit bloque la lecture
+      b: { url: "https://www.youtube.com/watch?v=PSGcbwRasmY&t=75", alts: ["gz9PyZ-jg5U", "Nzw8AGAftNg", "0zdXUDI42Cw"], label: "Face B · Capullo Sound — If I Can’t Get Down (Mousse T.’s Funky Shizzle Mix)" },
       c: { url: "https://www.youtube.com/watch?v=a1Femq4NPxs&t=85", label: "Face C · Jojo & José — Baile Inolvidable" }
     };
     function sleeveClip(s) {
       const k = s.dataset.dj, def = SLEEVE[k]; if (!def) return null;
       // les anciens réglages par défaut ne comptent pas comme un choix de l'organisatrice
-      const OLD = ["https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50", "https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45", "https://www.youtube.com/watch?v=sQ1OlZ50GLE&t=60"];
+      const OLD = ["https://www.youtube.com/watch?v=o8QlowbrgJY&t=48", "https://www.youtube.com/watch?v=LJL0eh9wbrg&t=50", "https://www.youtube.com/watch?v=zqW8QJXYkoU&t=45", "https://www.youtube.com/watch?v=sQ1OlZ50GLE&t=60", "https://www.youtube.com/watch?v=Hg3G1E2tNCA&t=137"];
       const custom = S.tracks && S.tracks[k] && !OLD.includes(S.tracks[k].trim()) ? S.tracks[k].trim() : null;
       const url = custom || def.url;
       const id = (url.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/) || [])[1];
