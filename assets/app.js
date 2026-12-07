@@ -246,7 +246,10 @@
     t.append(el("div", { class: "wero" },
       el("div", { class: "lbl", text: "Ton lien perso" }),
       el("div", { class: "row" }, linkNode, el("button", { class: "btn small ghost", type: "button", onclick: () => copy(personalLink(), linkNode) }, "Copier le lien")),
-      el("div", { class: "hint", text: "Garde-le (favori, notes, message à toi-même) : il te permet de revoir, modifier ou annuler ta réservation depuis n’importe quel téléphone." })
+      el("div", { class: "row keep" },
+        el("button", { class: "btn small", type: "button", onclick: addToCalendar }, "Ajouter à mon agenda"),
+        el("button", { class: "btn small ghost", type: "button", onclick: sendMyLink }, "M’envoyer mon lien")),
+      el("div", { class: "hint", text: (CFG.mailUrl ? "Tu l’as aussi reçu par mail (pense à regarder dans les spams). " : "") + "Il te permet de revoir, modifier ou annuler ta réservation depuis n’importe quel téléphone. Dans ton agenda, il est dans la description de la soirée, avec un rappel la veille." })
     ));
     const acts = el("div", { class: "actions" });
     acts.append(el("button", { class: "btn small", type: "button", onclick: () => { S.editing = true; S.draft = blankDraft(); S.error = ""; renderReg(); } }, "Modifier"));
@@ -346,6 +349,48 @@
     return f;
   }
 
+  // mail de confirmation (Google Apps Script, voir email/apps-script.gs) : envoi silencieux, une seule fois
+  function sendMail(kind) {
+    if (!CFG.mailUrl || !token) return;
+    try { fetch(CFG.mailUrl, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ token, kind }) }).catch(() => {}); } catch {}
+  }
+
+  // la soirée dans l'agenda du téléphone, avec le lien perso et un rappel la veille
+  function addToCalendar() {
+    const lieu = (S.settings.lieu || "").trim() || "20 rue Raphael Daillan, 13910 Maillane";
+    const title = "The Saturday Lemonovo 🍋";
+    const details = "Le revivre du jour de l’an. Repas, bar & cocktails à volonté. Dress code : sur son 31.\nMa réservation : " + personalLink();
+    const start = "20270130T190000Z", end = "20270131T030000Z"; // 20h → 4h, heure de Paris
+    if (/Android/i.test(navigator.userAgent)) {
+      const q = new URLSearchParams({ action: "TEMPLATE", text: title, dates: start + "/" + end, details, location: lieu });
+      window.open("https://calendar.google.com/calendar/render?" + q, "_blank", "noopener");
+      return;
+    }
+    const e = v => v.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lemonovo//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "BEGIN:VEVENT", "UID:lemonovo-" + token + "@lemonovo-party.github.io", "DTSTAMP:" + stamp, "DTSTART:" + start, "DTEND:" + end,
+      "SUMMARY:" + e(title), "LOCATION:" + e(lieu), "DESCRIPTION:" + e(details), "URL:" + personalLink(),
+      "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + e("Demain soir : The Saturday Lemonovo !"), "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    if (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+      location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+      return;
+    }
+    const a = el("a", { href: URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" })), download: "lemonovo.ics" });
+    document.body.append(a); a.click(); a.remove();
+  }
+
+  // partage du lien perso (WhatsApp, SMS, mail…) ; sinon un mail à soi-même
+  async function sendMyLink() {
+    const text = "Ma réservation pour The Saturday Lemonovo (samedi 30.01.27, 20h)";
+    if (navigator.share) {
+      try { await navigator.share({ title: "The Saturday Lemonovo", text, url: personalLink() }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; }
+    }
+    location.href = "mailto:" + encodeURIComponent(S.mine?.email || "") + "?subject=" + encodeURIComponent("🍋 " + text) + "&body=" + encodeURIComponent(text + " :\n" + personalLink());
+  }
+
   async function saveReg() {
     const d = S.draft;
     const clean = s => (s || "").trim().replace(/\s+/g, " ");
@@ -363,6 +408,7 @@
         token = await rpc("register", args);
         lsSet("lemonovo-token", token);
         history.replaceState(null, "", location.pathname + "?r=" + token + location.hash);
+        sendMail("inscription");
       }
       S.editing = false; S.draft = null; S.confirmCancel = false; S.justSaved = true;
       await loadMine();
@@ -370,7 +416,7 @@
       const o = S.burstAt || { x: innerWidth / 2, y: innerHeight / 2 };
       FX.burst(o.x, o.y, { n: prev ? 30 : 80, kind: "mix", power: prev ? .9 : 1.4 });
       buzz([10, 50, 18]);
-      toast(prev ? "Réservation mise à jour" : "Inscrit·e ! Il reste le Wero 🍋");
+      toast(prev ? "Réservation mise à jour" : CFG.mailUrl ? "Inscrit·e ! Un mail de confirmation arrive 🍋" : "Inscrit·e ! Il reste le Wero 🍋");
     } catch (e) {
       const m = errText(e);
       S.error = m.includes("email_exists") ? "Cet email a déjà une réservation. Ouvre ton lien perso, ou demande-le aux organisateurs."

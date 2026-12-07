@@ -165,6 +165,8 @@
     const { error } = await sb.from("registrations").update(patch).eq("id", r.id);
     if (error) return toast("Impossible d’enregistrer, réessaie");
     Object.assign(r, patch); renderRegs();
+    // mail « place confirmée » à l'invité (une seule fois, voir email/apps-script.gs)
+    if (!paid && CFG.mailUrl && r.token) fetch(CFG.mailUrl, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ token: r.token, kind: "paye" }) }).catch(() => {});
     toast(paid ? `${r.first_name} repassé·e en attente` : `Wero de ${r.first_name} marqué reçu`);
   }
   async function del(r) {
