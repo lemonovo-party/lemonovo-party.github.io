@@ -11,6 +11,6 @@
 window.LEMONOVO_CONFIG = {
   supabaseUrl: "https://pftvgvpgsufnfrolqgxu.supabase.co",
   // adresse de l’envoi des mails (Google Apps Script, voir email/apps-script.gs) ; vide = pas de mail
-  mailUrl: "https://script.google.com/macros/s/AKfycbwteQIk_Wi0zVSUB4C7IR4Xf7rJjw9iEyiOFSXyo5FTc59jS8JtPND8NpdRqcnW46MW/exec",
+  mailUrl: "",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmdHZndnBnc3VmbmZyb2xxZ3h1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MDUyNTIsImV4cCI6MjExMTk4MTI1Mn0.Djm-m-MdNKpRYIo9EJto1riLD7W6IYWnUFiKNfUScPQ"
 };
