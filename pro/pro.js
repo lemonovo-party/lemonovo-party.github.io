@@ -79,8 +79,18 @@
   /* ---------- données ---------- */
   async function loadRegs() {
     const { data, error } = await sb.from("registrations").select("*").order("created_at", { ascending: true });
-    if (error) { toast("Impossible de charger les inscrits"); return; }
+    if (error) {
+      const tb = $("#rows"); tb.replaceChildren(el("tr", { class: "empty-row" }, el("td", { colspan: 8 },
+        el("strong", { text: "Impossible de charger les inscrits. " }), "Message technique : " + (error.message || error.code || "inconnu"))));
+      return;
+    }
     st.regs = data || []; renderRegs();
+    // contrôle : le panier public compte-t-il plus de monde que ce que l'espace pro peut lire ?
+    const pub = await sb.rpc("public_basket");
+    const nPub = Array.isArray(pub.data) ? pub.data.length : null;
+    const warn = $("#rights-warn");
+    if (warn) warn.hidden = !(nPub !== null && nPub > st.regs.length);
+    if (warn && !warn.hidden) warn.textContent = `Attention : ${nPub} inscription(s) existent mais l’espace pro n’en voit que ${st.regs.length}. Les droits de lecture de ton compte organisateur sont à corriger.`;
   }
   async function loadSettings() {
     const { data } = await sb.from("settings").select("*").eq("id", 1).maybeSingle();

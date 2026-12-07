@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Yellowtail&display=swap">
-<link rel="stylesheet" href="../assets/style.css?v=202612071738">
+<link rel="stylesheet" href="../assets/style.css?v=202612071742">
 <style>
 /* Espace pro : une barre, un tableau de bord, une colonne de 1100px max. */
 .pro-wrap{max-width:1100px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
@@ -112,6 +112,7 @@ table{min-width:900px}
         <button class="btn small ghost" id="refresh" type="button">Actualiser</button>
         <button class="btn small" id="csv" type="button">Exporter (CSV)</button>
       </div>
+      <p class="msg err" id="rights-warn" hidden style="margin-top:12px"></p>
       <div class="tbl-wrap" style="margin-top:14px">
         <table>
           <thead><tr><th>Nom</th><th>Téléphone</th><th>Pers.</th><th>Accompagnants</th><th>Petit mot</th><th>Montant</th><th>Wero</th><th>Actions</th></tr></thead>
@@ -147,7 +148,7 @@ table{min-width:900px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="../config.js?v=202612071738"></script>
-<script src="pro.js?v=202612071738"></script>
+<script src="../config.js?v=202612071742"></script>
+<script src="pro.js?v=202612071742"></script>
 </body>
 </html>
