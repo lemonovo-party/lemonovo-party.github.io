@@ -980,10 +980,20 @@
       } catch {}
       renderHof();
     }
+    // les records faits avant la correction sont restés sur le téléphone du joueur : on les envoie au classement
+    let synced = false;
+    async function syncLocalBest() {
+      if (synced || !sb || !(localBest > myBest)) return;
+      synced = true;
+      const fromName = (myReg()?.firstName || "").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase();
+      const ini = (lsGet("lemonovo-ini") || fromName || "CIT").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "CIT";
+      try { await rpc("submit_score", { p_player: PLAYER, p_initials: ini, p_score: localBest }); await loadBoard(); } catch {}
+    }
     function connect() {
       connected = true;
       if (!sb) return renderHof();
-      loadBoard();
+      // on attend un instant que la réservation soit chargée, pour reprendre les initiales du prénom
+      loadBoard().then(() => setTimeout(syncLocalBest, 1500));
       setInterval(() => { if (!document.hidden) loadBoard(); }, 30000);
     }
     renderHof();
