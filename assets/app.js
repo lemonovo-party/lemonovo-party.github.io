@@ -943,12 +943,26 @@
       if (!connected) { ol.append(el("li", { class: "hof-empty", text: "Chargement…" })); }
       else if (!sb) { ol.append(el("li", { class: "hof-empty", text: "Le Hall of fame ouvre très bientôt. Tu peux déjà t’entraîner." })); }
       else if (!hof.length) { ol.append(el("li", { class: "hof-empty", text: "Personne n’a encore pressé de citron. Le trône est libre." })); }
-      else hof.slice(0, 10).forEach((h, i) => {
-        ol.append(el("li", { class: (h.me ? "me " : "") + (i === 0 ? "first" : "") },
-          el("span", { class: "rk", text: String(i + 1).padStart(2, "0") }),
+      else hof.slice(1, 10).forEach((h, i) => {
+        ol.append(el("li", { class: h.me ? "me" : "" },
+          el("span", { class: "rk", text: String(i + 2).padStart(2, "0") }),
           el("span", { class: "in", text: (h.initials || "???").slice(0, 3) }),
           el("span", { class: "sc", text: String(h.score).padStart(5, "0") })));
       });
+      // le n°1 a sa propre carte de champion, au-dessus des challengers
+      const champBox = $("#hof-champ"); champBox.replaceChildren();
+      const champ = connected && sb ? hof[0] : null;
+      $("#hof-sub").hidden = !(champ && hof.length > 1);
+      if (champ) {
+        const crown = el("span", { class: "champ-crown", "aria-hidden": "true" });
+        crown.innerHTML = '<svg viewBox="0 0 22 16" shape-rendering="crispEdges"><path d="M1 4h2v2h2v2h2V6h2V2h4v4h2v2h2V6h2V4h2v12H1z" fill="#1f1f1c"/><rect x="10" y="0" width="2" height="2" fill="#1f1f1c"/><rect x="0" y="2" width="2" height="2" fill="#1f1f1c"/><rect x="20" y="2" width="2" height="2" fill="#1f1f1c"/><rect x="5" y="11" width="2" height="2" fill="#f1e11d"/><rect x="10" y="10" width="2" height="2" fill="#f1e11d"/><rect x="15" y="11" width="2" height="2" fill="#f1e11d"/></svg>';
+        champBox.append(el("div", { class: "hof-champ" + (champ.me ? " me" : "") },
+          crown,
+          el("span", { class: "champ-label", text: "Roi du citron · n°1" }),
+          el("span", { class: "champ-ini", text: (champ.initials || "???").slice(0, 3) }),
+          el("span", { class: "champ-score", text: String(champ.score).padStart(5, "0") + " pts" }),
+          champ.me ? el("span", { class: "champ-me", text: "C’est toi !" }) : (hof[1] ? el("span", { class: "champ-gap", text: `${champ.score - hof[1].score} pts d’avance` }) : null)));
+      }
       const me = $("#hof-me"); me.replaceChildren();
       const b = best();
       if (b > 0) {
