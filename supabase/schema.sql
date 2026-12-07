@@ -220,6 +220,16 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Droits (les projets Supabase récents ne les donnent plus d'office)
+-- ---------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select on public.settings to anon, authenticated;
+grant update on public.settings to authenticated;
+grant select, update, delete on public.registrations to authenticated;
+grant select, delete on public.scores to authenticated;
+grant execute on all functions in schema public to anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- Temps réel pour la partie pro (nouvelles inscriptions en direct)
 -- ---------------------------------------------------------------------
 do $$ begin
