@@ -234,7 +234,9 @@ footer{padding-block:30px 50px;text-align:center}
 .hof{border:1px dashed var(--line);border-radius:16px;padding:20px 18px;min-width:0}
 .hof-title{font-family:var(--f-pixel);font-size:14px;color:var(--yellow);margin-bottom:16px;line-height:1.4}
 .hof ol{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-family:var(--f-pixel);font-size:11px;line-height:1.3}
-.hof li{display:grid;grid-template-columns:3.2ch 4ch minmax(0,1fr);gap:10px;align-items:center;color:var(--paper)}
+.hof li{display:grid;grid-template-columns:3.2ch 26px minmax(0,1fr) auto;gap:10px;align-items:center;color:var(--paper)}
+.hof li .in{font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.hof li .av{width:26px;height:26px}
 .hof li .rk{color:var(--muted)}
 .hof li .sc{text-align:right;color:var(--yellow);font-variant-numeric:tabular-nums}
 .hof li.me .in,.hof li.me .rk{color:var(--yellow)}
@@ -247,8 +249,9 @@ footer{padding-block:30px 50px;text-align:center}
 @keyframes glow{to{box-shadow:0 0 22px rgba(241,225,29,.25)}}
 .hof-form label{color:var(--yellow)}
 .hof-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.hof-row input{width:7.5ch;font-family:var(--f-pixel);font-size:18px;letter-spacing:.2em;text-transform:uppercase;background:var(--shell-dark);color:var(--yellow);border:1.5px solid var(--line);padding:10px 8px 8px 12px}
-.hof-row input:focus{background:var(--shell-dark);border-color:var(--yellow)}
+#hof-name{width:100%;min-width:0;font-family:var(--f-pixel);font-size:14px;line-height:1.4;background:var(--shell-dark);color:var(--yellow);border:1.5px solid var(--line);border-radius:10px;padding:12px}
+#hof-name:focus{outline:none;background:var(--shell-dark);border-color:var(--yellow)}
+#hof-name::placeholder{color:var(--muted)}
 .hof-help{margin-top:16px}
 
 /* ---------- GATE (loading screen) ---------- */
@@ -450,3 +453,45 @@ html.gated .jpill{display:none}
 .champ-me,.champ-gap{margin-top:4px;font-family:var(--f-mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;background:var(--ink-on-yellow);color:var(--yellow);padding:5px 11px;border-radius:999px}
 .hof-sub{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
 @media (prefers-reduced-motion:reduce){.hof-champ::before,.champ-crown{animation:none}}
+
+/* Hall of fame : avatars citrons */
+.av{display:inline-block;flex:none;line-height:0}
+.av svg{display:block;width:100%;height:100%}
+.av-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:300px}
+.av-opt{appearance:none;aspect-ratio:1;border:1.5px solid var(--line);border-radius:12px;background:var(--shell-dark);padding:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1),border-color .15s,background .15s}
+.av-opt svg{display:block;width:100%;height:100%}
+.av-opt:hover{transform:translateY(-2px) rotate(-4deg);border-color:var(--yellow)}
+.av-opt:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.av-opt.on{border-color:var(--yellow);background:rgba(241,225,29,.14);box-shadow:0 0 0 2px var(--yellow) inset,0 0 18px rgba(241,225,29,.3)}
+.av-opt.on svg{animation:av-squeeze .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes av-squeeze{0%{transform:scale(1)}30%{transform:scale(1.25,.78)}60%{transform:scale(.9,1.12)}100%{transform:scale(1)}}
+.av-name{font-family:var(--f-mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--yellow);min-height:1.2em}
+.me-card{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.me-av{width:44px;height:44px;animation:me-bob 3s ease-in-out infinite}
+@keyframes me-bob{50%{transform:translateY(-3px) rotate(4deg)}}
+.me-txt{display:grid;gap:4px;flex:1;min-width:0}
+.me-txt strong{font-family:var(--f-pixel);font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--paper);line-height:1.5;overflow-wrap:anywhere}
+.me-card .btn{flex:none}
+.champ-head{position:relative;display:grid;justify-items:center;margin-top:4px}
+.champ-head .champ-crown{width:40px;margin-bottom:-6px;position:relative;z-index:1}
+.champ-av{width:78px;height:78px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.18));animation:champ-bounce 1.8s cubic-bezier(.3,1.4,.5,1) infinite}
+@keyframes champ-bounce{0%,100%{transform:translateY(0) scale(1)}12%{transform:translateY(0) scale(1.1,.9)}40%{transform:translateY(-6px) scale(.96,1.04)}60%{transform:translateY(0)}}
+.champ-ini{letter-spacing:.02em;overflow-wrap:anywhere;max-width:100%}
+@media (prefers-reduced-motion:reduce){.me-av,.champ-av,.av-opt.on svg{animation:none}}
+
+/* Lot : l'entrée offerte au meilleur score */
+.tk{display:inline-block;width:20px;height:14px;line-height:0;flex:none}
+.tk svg{display:block;width:100%;height:100%}
+.prize{display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:14px 16px;border-radius:14px;background:var(--yellow);color:var(--ink-on-yellow);--prize-cut:var(--yellow);box-shadow:0 0 0 2px var(--ink-on-yellow) inset;animation:prize-in 2.6s ease-in-out infinite}
+.prize-ic{width:44px;height:31px;flex:none;color:var(--ink-on-yellow);animation:ticket 2.6s ease-in-out infinite}
+.prize-ic svg{display:block;width:100%;height:100%}
+.prize div{display:grid;gap:3px;min-width:0}
+.prize strong{font-family:var(--f-display);font-weight:400;text-transform:uppercase;font-size:clamp(20px,5.4vw,26px);line-height:1.05;letter-spacing:.01em}
+.prize span{font-size:15px;line-height:1.35}
+@keyframes ticket{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(6deg) translateY(-2px)}}
+@keyframes prize-in{50%{box-shadow:0 0 0 2px var(--ink-on-yellow) inset,0 0 26px rgba(241,225,29,.35)}}
+.gate-prize{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--yellow);--prize-cut:var(--bg-deep);margin-top:10px}
+.gate-prize .tk{color:var(--yellow);animation:ticket 2.6s ease-in-out infinite}
+.champ-prize{display:inline-flex;align-items:center;gap:7px;font-family:var(--f-mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:1.5px dashed var(--ink-on-yellow);padding:5px 10px;border-radius:8px;--prize-cut:var(--yellow)}
+.champ-prize .tk{color:var(--ink-on-yellow)}
+@media (prefers-reduced-motion:reduce){.prize,.prize-ic,.gate-prize .tk{animation:none}}

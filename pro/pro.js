@@ -99,8 +99,10 @@
     $("#s-lieu").value = data.lieu || ""; $("#s-phone").value = data.wero_phone || ""; $("#s-name").value = data.wero_name || ""; $("#s-playlist").value = data.playlist || "";
   }
   async function loadScores() {
-    const { data } = await sb.from("scores").select("player,initials,score,updated_at").order("score", { ascending: false }).limit(30);
-    st.scores = data || []; renderScores();
+    // avec le nom de la réservation reliée (après maj-joueurs.sql) ; sinon, la liste simple
+    let r = await sb.from("scores").select("*, registrations(first_name,last_name)").order("score", { ascending: false }).limit(30);
+    if (r.error) r = await sb.from("scores").select("*").order("score", { ascending: false }).limit(30);
+    st.scores = r.data || []; renderScores();
   }
   function start() {
     if (st.started) return; st.started = true;
@@ -205,7 +207,10 @@
     if (!st.scores.length) return ol.append(el("li", { class: "muted", text: "Pas encore de score." }));
     st.scores.forEach((s, i) => ol.append(el("li", {},
       el("span", { class: "muted", text: String(i + 1).padStart(2, "0") }),
-      el("strong", { text: s.initials }),
+      (() => { const a = el("span", { class: "av", title: window.LemonAvatars ? LemonAvatars.label(s.avatar) : "" }); if (window.LemonAvatars) a.innerHTML = LemonAvatars.svg(s.avatar); return a; })(),
+      el("span", { style: "display:grid;gap:2px;min-width:0" },
+        el("strong", { text: s.name || s.initials }),
+        "registration_id" in s ? el("span", { class: "muted", style: "font-size:11px", text: s.registrations ? `inscrit·e : ${s.registrations.first_name} ${s.registrations.last_name}` : "pas relié à une inscription" }) : null),
       el("span", { class: "s", text: String(s.score) }),
       el("button", { class: "mini danger", type: "button", onclick: async () => {
         const { error } = await sb.from("scores").delete().eq("player", s.player);

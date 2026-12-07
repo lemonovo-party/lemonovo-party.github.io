@@ -622,6 +622,22 @@
     const best = () => Math.max(localBest, myBest);
     const hourLabel = i => String((20 + i) % 24).padStart(2, "0") + "H";
 
+    /* joueur : prénom en entier + avatar citron */
+    const AV = window.LemonAvatars;
+    const cleanName = v => String(v || "").replace(/[<>\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+    const playerName = () => cleanName(lsGet("lemonovo-name") || myReg()?.firstName || lsGet("lemonovo-ini")) || "Citron";
+    const playerAvatar = () => { const a = lsGet("lemonovo-avatar"); return AV && AV.valid(a) ? a : "classique"; };
+    const iniOf = n => n.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "CIT";
+    const nameOf = h => cleanName(h.name || h.initials) || "???";
+    const prizeIcon = () => { const s = el("span", { class: "tk", "aria-hidden": "true" }); s.innerHTML = $(".prize-ic").innerHTML; return s; };
+    const avEl = (id, cls) => { const s = el("span", { class: "av " + (cls || ""), "aria-hidden": "true" }); s.innerHTML = AV ? AV.svg(id || "classique") : ""; return s; };
+    async function pushScore(sc) {
+      const name = playerName();
+      // p_token relie le score à la réservation de ce téléphone : c'est ce qui permet de remettre l'entrée offerte au gagnant
+      try { await rpc("submit_player_score", { p_player: PLAYER, p_name: name, p_avatar: playerAvatar(), p_score: sc, p_token: token || null }); }
+      catch { await rpc("submit_score", { p_player: PLAYER, p_initials: iniOf(name), p_score: sc }); } // base pas encore mise à jour
+    }
+
     /* chip-tune */
     const Snd = {
       on: lsGet("lemonovo-sound") !== "off", ctx: null,
@@ -677,13 +693,10 @@
       if (score > localBest) { localBest = score; lsSet("lemonovo-best", String(score)); }
       if (score > 0 && sb && score > myBest) {
         pending = score;
-        const inp = $("#hof-ini");
-        const fromName = (myReg()?.firstName || "").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase();
-        const ini = (lsGet("lemonovo-ini") || fromName || "CIT").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "CIT";
-        inp.value = ini;
-        // le record est enregistré tout de suite, même depuis l'écran de chargement ; les initiales restent modifiables
-        rpc("submit_score", { p_player: PLAYER, p_initials: ini, p_score: score }).then(loadBoard).catch(() => {});
-        $("#hof-form").hidden = false;
+        // le record est enregistré tout de suite, même depuis l'écran de chargement ;
+        // la première fois, on propose de mettre son prénom et de choisir son citron
+        pushScore(score).then(loadBoard).catch(() => {});
+        if (!lsGet("lemonovo-name")) openProfile(true);
       }
       renderHof();
       hooks.over?.(score);
@@ -946,7 +959,8 @@
       else hof.slice(1, 10).forEach((h, i) => {
         ol.append(el("li", { class: h.me ? "me" : "" },
           el("span", { class: "rk", text: String(i + 2).padStart(2, "0") }),
-          el("span", { class: "in", text: (h.initials || "???").slice(0, 3) }),
+          avEl(h.avatar),
+          el("span", { class: "in", text: nameOf(h) }),
           el("span", { class: "sc", text: String(h.score).padStart(5, "0") })));
       });
       // le n°1 a sa propre carte de champion, au-dessus des challengers
@@ -957,34 +971,64 @@
         const crown = el("span", { class: "champ-crown", "aria-hidden": "true" });
         crown.innerHTML = '<svg viewBox="0 0 22 16" shape-rendering="crispEdges"><path d="M1 4h2v2h2v2h2V6h2V2h4v4h2v2h2V6h2V4h2v12H1z" fill="#1f1f1c"/><rect x="10" y="0" width="2" height="2" fill="#1f1f1c"/><rect x="0" y="2" width="2" height="2" fill="#1f1f1c"/><rect x="20" y="2" width="2" height="2" fill="#1f1f1c"/><rect x="5" y="11" width="2" height="2" fill="#f1e11d"/><rect x="10" y="10" width="2" height="2" fill="#f1e11d"/><rect x="15" y="11" width="2" height="2" fill="#f1e11d"/></svg>';
         champBox.append(el("div", { class: "hof-champ" + (champ.me ? " me" : "") },
-          crown,
           el("span", { class: "champ-label", text: "Roi du citron · n°1" }),
-          el("span", { class: "champ-ini", text: (champ.initials || "???").slice(0, 3) }),
+          el("span", { class: "champ-head" }, crown, avEl(champ.avatar, "champ-av")),
+          el("span", { class: "champ-ini", text: nameOf(champ), style: `font-size:${Math.max(18, Math.min(42, Math.floor(270 / Math.max(5, nameOf(champ).length))))}px` }),
           el("span", { class: "champ-score", text: String(champ.score).padStart(5, "0") + " pts" }),
+          el("span", { class: "champ-prize" }, prizeIcon(), champ.me ? "Ton entrée est offerte… tiens bon !" : "Entrée offerte au n°1"),
           champ.me ? el("span", { class: "champ-me", text: "C’est toi !" }) : (hof[1] ? el("span", { class: "champ-gap", text: `${champ.score - hof[1].score} pts d’avance` }) : null)));
       }
       const me = $("#hof-me"); me.replaceChildren();
       const b = best();
-      if (b > 0) {
-        me.append("Ton record ", el("b", { text: String(b).padStart(5, "0") }), myRank > 0 ? ` · ${myRank}${myRank === 1 ? "er" : "e"} du classement` : "");
-      }
+      me.append(el("div", { class: "me-card" },
+        avEl(playerAvatar(), "me-av"),
+        el("span", { class: "me-txt" },
+          el("strong", { text: playerName() }),
+          el("span", {}, b > 0 ? ["Ton record ", el("b", { text: String(b).padStart(5, "0") }), myRank > 0 ? ` · ${myRank}${myRank === 1 ? "er" : "e"}` : ""] : "Pas encore de record")),
+        el("button", { class: "btn small ghost", type: "button", onclick: () => openProfile(false) }, "Modifier")));
       const top = hof[0];
-      $("#gate-record").textContent = top ? `Record à battre : ${(top.initials || "???").slice(0, 3)} · ${top.score} pts` : (b > 0 ? `Ton record : ${b} pts` : "");
+      $("#gate-record").textContent = top ? `Record à battre : ${nameOf(top)} · ${top.score} pts` : (b > 0 ? `Ton record : ${b} pts` : "");
     }
-    $("#hof-ini").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3); });
+    // choix du prénom et du citron
+    let pick = "classique";
+    const avBox = $("#hof-av");
+    if (AV) AV.list.forEach(a => {
+      const btn = el("button", { type: "button", class: "av-opt", role: "radio", "aria-checked": "false", "aria-label": a.name, title: a.name, "data-av": a.id });
+      btn.innerHTML = AV.svg(a.id);
+      btn.addEventListener("click", () => { choose(a.id); Snd.play("catch"); buzz(8); const r = btn.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 14, kind: "zest", power: .55 }); });
+      avBox.append(btn);
+    });
+    avBox.addEventListener("keydown", e => {
+      if (!AV || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      const i = AV.list.findIndex(a => a.id === pick), d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
+      choose(AV.list[(i + d + AV.list.length) % AV.list.length].id, true);
+    });
+    function choose(id, focus) {
+      pick = id;
+      avBox.querySelectorAll(".av-opt").forEach(b => { const on = b.dataset.av === id; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; b.classList.toggle("on", on); if (on && focus) b.focus(); });
+      $("#hof-av-name").textContent = AV ? AV.label(id) : "";
+    }
+    function openProfile(afterRecord) {
+      $("#hof-form-title").textContent = afterRecord ? "Nouveau record enregistré ! Mets ton prénom et choisis ton citron" : "Ton joueur : ton prénom et ton citron";
+      $("#hof-name").value = lsGet("lemonovo-name") || cleanName(myReg()?.firstName) || "";
+      choose(playerAvatar());
+      const f = $("#hof-form"); f.hidden = false;
+      if (!afterRecord) { f.scrollIntoView({ behavior: "smooth", block: "nearest" }); setTimeout(() => $("#hof-name").focus({ preventScroll: true }), 350); }
+    }
+    $("#hof-cancel").addEventListener("click", () => { $("#hof-form").hidden = true; });
     $("#hof-form").addEventListener("submit", async e => {
       e.preventDefault();
-      const ini = $("#hof-ini").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
-      if (!ini) { toast("Mets au moins une lettre"); return; }
-      if (!(pending > 0)) { $("#hof-form").hidden = true; return; }
-      try {
-        await rpc("submit_score", { p_player: PLAYER, p_initials: ini, p_score: pending });
-        loadBoard();
-        lsSet("lemonovo-ini", ini);
-        $("#hof-form").hidden = true;
-        FX.at($("#hof-form").parentElement, { n: 50, kind: "party", power: 1.1 }); buzz([10, 40, 10]);
-        toast("Gravé au Hall of fame !");
-      } catch { toast("Impossible d’enregistrer le score, réessaie"); }
+      const name = cleanName($("#hof-name").value);
+      if (!name) { toast("Mets ton prénom"); $("#hof-name").focus(); return; }
+      lsSet("lemonovo-name", name); lsSet("lemonovo-avatar", pick);
+      $("#hof-form").hidden = true;
+      FX.at($("#hof-form").parentElement, { n: 50, kind: "party", power: 1.1 }); buzz([10, 40, 10]);
+      const b = best();
+      if (sb && b > 0) {
+        try { await pushScore(b); await loadBoard(); toast("Gravé au Hall of fame !"); }
+        catch { renderHof(); toast("Impossible d’enregistrer, réessaie"); }
+      } else { renderHof(); toast("C’est noté ! Joue une partie pour entrer au Hall of fame"); }
     });
     async function loadBoard() {
       try {
@@ -999,9 +1043,7 @@
     async function syncLocalBest() {
       if (synced || !sb || !(localBest > myBest)) return;
       synced = true;
-      const fromName = (myReg()?.firstName || "").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase();
-      const ini = (lsGet("lemonovo-ini") || fromName || "CIT").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "CIT";
-      try { await rpc("submit_score", { p_player: PLAYER, p_initials: ini, p_score: localBest }); await loadBoard(); } catch {}
+      try { await pushScore(localBest); await loadBoard(); } catch {}
     }
     function connect() {
       connected = true;
