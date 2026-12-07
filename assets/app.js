@@ -679,7 +679,10 @@
         pending = score;
         const inp = $("#hof-ini");
         const fromName = (myReg()?.firstName || "").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase();
-        inp.value = lsGet("lemonovo-ini") || fromName;
+        const ini = (lsGet("lemonovo-ini") || fromName || "CIT").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "CIT";
+        inp.value = ini;
+        // le record est enregistré tout de suite, même depuis l'écran de chargement ; les initiales restent modifiables
+        rpc("submit_score", { p_player: PLAYER, p_initials: ini, p_score: score }).then(loadBoard).catch(() => {});
         $("#hof-form").hidden = false;
       }
       renderHof();
@@ -959,7 +962,7 @@
       e.preventDefault();
       const ini = $("#hof-ini").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
       if (!ini) { toast("Mets au moins une lettre"); return; }
-      if (!(pending > myBest)) { $("#hof-form").hidden = true; return; }
+      if (!(pending > 0)) { $("#hof-form").hidden = true; return; }
       try {
         await rpc("submit_score", { p_player: PLAYER, p_initials: ini, p_score: pending });
         loadBoard();
