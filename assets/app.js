@@ -712,7 +712,9 @@
     const cleanName = v => String(v || "").replace(/[<>\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
     const playerName = () => cleanName(lsGet("lemonovo-name") || myReg()?.firstName || lsGet("lemonovo-ini")) || "Citron";
     // il faut un prénom pour jouer : pas de « Citron » anonyme au classement
-    const hasName = () => !!cleanName(lsGet("lemonovo-name"));
+    // un prénom déjà connu suffit : celui du joueur, celui de l'inscription à la soirée, ou celui du Hall of fame
+    const realName = n => { n = cleanName(n); return n && n.toLowerCase() !== "citron" ? n : ""; };
+    const hasName = () => { if (realName(lsGet("lemonovo-name"))) return true; const r = realName(myReg()?.firstName); if (r) lsSet("lemonovo-name", r); return !!r; };
     let named = hasName(), playAfterName = false;
     const playerAvatar = () => { const a = lsGet("lemonovo-avatar"); return AV && AV.valid(a) && !(AV.unlockAt(a) > +(lsGet("lemonovo-total") || 0)) ? a : "classique"; };
     const iniOf = n => n.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "CIT";
@@ -1251,6 +1253,7 @@
     /* controls */
     const pressA = () => {
       if (!(st === "title" || (st === "over" && overT > 45))) return;
+      if (!named) named = hasName();
       if (!named) { playAfterName = true; openProfile("play"); toast("Avant de jouer, mets ton prénom 🍋"); buzz(20); return; }
       start();
     };
@@ -1433,6 +1436,10 @@
         const b = await rpc("scoreboard", { p_player: PLAYER });
         hof = (b?.top || []).filter(h => typeof h.score === "number");
         myBest = b?.mine?.score || 0; myRank = b?.mine?.rank || 0;
+        // déjà au Hall of fame avec un prénom : on le reprend, pas besoin de le retaper
+        const known = realName(b?.mine?.name);
+        if (known && !realName(lsGet("lemonovo-name"))) { lsSet("lemonovo-name", known); if (AV && AV.valid(b.mine.avatar) && !lsGet("lemonovo-avatar")) lsSet("lemonovo-avatar", b.mine.avatar); }
+        named = named || hasName();
       } catch {}
       renderHof();
       loadGhost(false);
