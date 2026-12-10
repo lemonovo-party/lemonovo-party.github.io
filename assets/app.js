@@ -1157,10 +1157,9 @@
       g.fillStyle = C.mid; g.fillRect(0, H - 8, W, 1);
       const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
       if (mult > 1) tiny("x" + mult, 3, H - 6, fever > 0 ? PARTY[(frame >> 2) % 4] : mult >= 4 ? K.P : C.ink, "left");
-      // ligne du bas : bonus en cours, sinon le prochain joueur à dépasser
+      // ligne du bas : bonus en cours seulement
       const status = inv > 0 ? "INVINCIBLE" : magnet > 0 ? "AIMANT" : slowmo > 0 ? "FRAIS" : midnight && midnight.phase === "rain" ? midnight.caught + "/12" : null;
       if (status) { if (frame % 20 < 14) tiny(status, W / 2, H - 6, C.mid); }
-      else if (rivals.length) tiny("> " + rivals[0].name + " " + rivals[0].score, W / 2, H - 6, C.mid);
       g.drawImage(GLASSI, W - 18, H - 6); tiny(String(glasses), W - 3, H - 6, C.ink, "right");
       for (const s of splats) {
         const k = s.t / 40, x = Math.round(s.x); g.fillStyle = C.mid;
