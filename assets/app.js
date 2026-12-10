@@ -688,7 +688,7 @@
     let inv = 0, magnet = 0, maxCombo = 0, cleanHour = true, rivals = [], kingSaid = false, lastFinal = null;
     // v3 : verre qui grandit, défi du jour, fantôme, trophées
     let glassLvl = 0, glassProg = 0, playT = 0, tr = { p: "", s: [] }, ghost = null, ghostGeneral = null, ghostDaily = null, ghostBeaten = false;
-    let discos = 0, lastScore = 0, lastMode = "free", dailyTop = [], dailyMine = null, dailyDay = "";
+    let drops = 0, taunt = "", wall = null, discos = 0, lastScore = 0, lastMode = "free", dailyTop = [], dailyMine = null, dailyDay = "";
     const CATCH = [10, 13, 16];
     const parisDay = () => { try { return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } };
     const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -830,7 +830,7 @@
       px = prevPx = W / 2; target = null; elapsed = 0; spawn = 50; fever = 0; slowmo = 0; shake = 0; flash = 0;
       hourIdx = 0; maxHour = 0; midnight = null; say("20H", "LA SOIREE COMMENCE", 90);
       playMode = mode; rng = playMode === "daily" ? mulberry(hashStr("lemonovo-" + parisDay())) : Math.random;
-      glassLvl = 0; glassProg = 0; playT = 0; tr = { p: "", s: [] }; discos = 0; ghostBeaten = false;
+      glassLvl = 0; glassProg = 0; playT = 0; tr = { p: "", s: [] }; discos = 0; drops = 0; ghostBeaten = false;
       ghost = playMode === "daily" ? ghostDaily : ghostGeneral;
       palIdx = 0; inv = 0; magnet = 0; maxCombo = 0; cleanHour = true; kingSaid = false; lastFinal = null; night(false);
       // les rivaux du Hall of fame, du plus petit au plus grand score : on les dépasse un par un
@@ -842,19 +842,23 @@
     function over() {
       st = "over"; overT = 0; $("#g-led").classList.remove("on");
       lastScore = score; lastMode = playMode;
+      const TAUNTS = ["LE CITRON T'A PRESSE", "MEME LE FANTOME A PITIE", "ESSAIE AVEC LES DEUX MAINS", "TON VERRE A ENCORE SOIF",
+        "LES PEPINS TE DISENT MERCI", "C'ETAIT UN ECHAUFFEMENT ?", "CITRON MOISI EN VUE", "TU JOUES AVEC LES COUDES ?", "LA LIMONADE ATTENDRA"];
+      taunt = score === 0 ? "ZERO POINTE. RESPECT." : score < 40 ? TAUNTS[Math.floor(Math.random() * TAUNTS.length)] : "";
       const others = (playMode === "daily" ? dailyTop : hof).filter(h => !h.me);
       const above = others.filter(h => h.score > score).sort((a, b) => a.score - b.score);
       lastFinal = { place: above.length + 1, unknown: others.length >= 10 && above.length >= 10, next: above[0] ? { name: shortName(above[0]), gap: above[0].score - score + 1 } : null };
       Snd.play("over"); buzz([30, 60, 30]);
       if (score > localBest) { localBest = score; lsSet("lemonovo-best", String(score)); }
       endOfGame();
+      if (sb && !(score > 0 && score > myBest)) rpc("count_game", { p_player: PLAYER, p_drops: drops }).catch(() => {});
       const trace = traceStr();
       if (score > 0 && sb && playMode === "daily") rpc("submit_daily", { p_player: PLAYER, p_name: playerName(), p_avatar: playerAvatar(), p_score: score, p_trace: trace }).then(loadDaily).catch(() => {});
       if (score > 0 && sb && score > myBest) {
         pending = score; pendingTrace = trace;
         // le record est enregistré tout de suite, même depuis l'écran de chargement ;
         // la première fois, on propose de mettre son prénom et de choisir son citron
-        pushScore(score, trace).then(loadBoard).catch(() => {});
+        pushScore(score, trace).then(() => rpc("count_game", { p_player: PLAYER, p_drops: drops }).catch(() => {})).then(loadBoard).catch(() => {});
         if (!lsGet("lemonovo-name")) openProfile(true);
       }
       renderHof();
@@ -998,7 +1002,7 @@
         if (bottom >= GY - 1 && prevBottom <= GY + 6 && Math.abs(it.x - px) <= CATCH[glassLvl]) { items.splice(i, 1); caught(it); if (st !== "play") return; continue; }
         if (it.y > H - 6) {
           items.splice(i, 1);
-          if (it.type === "lemon") { splats.push({ x: it.x, t: 0 }); Snd.play("miss"); if (loseLife(it.x, "SPLASH")) return; }
+          if (it.type === "lemon") { drops++; splats.push({ x: it.x, t: 0 }); Snd.play("miss"); if (loseLife(it.x, "SPLASH")) return; }
           else if (it.type === "gold") cleanHour = false;
         }
       }
@@ -1016,7 +1020,7 @@
     /* drawing */
     function text(t, x, y, size = 8, align = "center", color = C.ink) { g.font = size + "px " + FONT; g.textAlign = align; g.textBaseline = "top"; g.fillStyle = color; g.fillText(t, x, y); }
     // mini police pixel 3x5 pour les messages pendant la partie (ils ne cachent plus le jeu)
-    const GLYPHS = { ">": "#...#...#.#.#..", A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", F: "####..##.#..#..", G: ".###..#.##.#.##", H: "#.##.#####.##.#", I: "###.#..#..#.###", J: "..#..#..##.#.#.", K: "#.##.###.#.##.#", L: "#..#..#..#..###", M: "#.########.##.#", N: "##.#.##.##.##.#", O: ".#.#.##.##.#.#.", P: "##.#.###.#..#..", Q: ".#.#.##.###..##", R: "##.#.###.#.##.#", S: ".###...#...###.", T: "###.#..#..#..#.", U: "#.##.##.##.####", V: "#.##.##.##.#.#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", Z: "###..#.#.#..###", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.", "!": ".#..#..#.....#.", "'": ".#..#..........", ":": "....#.....#....", "/": "..#..#.#.#..#..", "+": "....#.###.#....", "-": "......###......", ".": ".............#.", "\u00b0": ".#.#.#.#.......", "\u00b7": ".......#.......", x: "...#.#.#.#.#...", " ": "..............." };
+    const GLYPHS = { ">": "#...#...#.#.#..", "?": "##...#.#.....#.", A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", F: "####..##.#..#..", G: ".###..#.##.#.##", H: "#.##.#####.##.#", I: "###.#..#..#.###", J: "..#..#..##.#.#.", K: "#.##.###.#.##.#", L: "#..#..#..#..###", M: "#.########.##.#", N: "##.#.##.##.##.#", O: ".#.#.##.##.#.#.", P: "##.#.###.#..#..", Q: ".#.#.##.###..##", R: "##.#.###.#.##.#", S: ".###...#...###.", T: "###.#..#..#..#.", U: "#.##.##.##.####", V: "#.##.##.##.#.#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", Z: "###..#.#.#..###", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.", "!": ".#..#..#.....#.", "'": ".#..#..........", ":": "....#.....#....", "/": "..#..#.#.#..#..", "+": "....#.###.#....", "-": "......###......", ".": ".............#.", "\u00b0": ".#.#.#.#.......", "\u00b7": ".......#.......", x: "...#.#.#.#.#...", " ": "..............." };
     function tiny(t, x, y, color = C.ink, align = "center", sc = 1) {
       const str = String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/X(?=\d)/g, "x");
       const w = str.length * 4 * sc - sc;
@@ -1205,6 +1209,7 @@
       text("SCORE " + String(score).padStart(5, "0"), W / 2, 43);
       text(lastMode === "daily" ? "DEFI DU JOUR" : "JUSQU'A " + hourLabel(maxHour), W / 2, 55, 8, "center", C.mid);
       if (score > 0 && score >= best()) text("RECORD !", W / 2, 67, 8, "center", frame % 20 < 10 ? C.ink : C.mid);
+      else if (taunt) tiny(taunt, W / 2, 69, frame % 30 < 20 ? K.P : C.mid);
       else text("COMBO MAX " + maxCombo, W / 2, 67, 8, "center", C.mid);
       // place au classement, et l'écart avec le joueur juste devant
       if (lastFinal && score > 0 && sb && connected) {
@@ -1294,7 +1299,7 @@
       if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
       window.open("https://wa.me/?text=" + encodeURIComponent(text + " " + url), "_blank", "noopener");
     }
-    document.querySelectorAll(".hof-tab").forEach(b => b.addEventListener("click", () => { hofTab = b.dataset.tab; showAll = false; renderHof(); if (hofTab === "day") loadDaily(); }));
+    document.querySelectorAll(".hof-tab").forEach(b => b.addEventListener("click", () => { hofTab = b.dataset.tab; showAll = false; renderHof(); renderWall(); if (hofTab === "day") loadDaily(); }));
     $("#hof-more").addEventListener("click", () => { showAll = !showAll; renderHof(); });
     function hofRow(h, rank) {
       return el("li", { class: h.me ? "me" : "" },
@@ -1411,6 +1416,30 @@
       } catch {}
       renderHof();
       loadGhost(false);
+      try { wall = await rpc("wall_of_shame"); } catch { wall = null; }
+      renderWall();
+    }
+    // le Mur des Pépins : les distinctions dont personne ne veut
+    function renderWall() {
+      const box = $("#hof-pepins"); if (!box) return;
+      box.replaceChildren();
+      const me = n => n && n.toLowerCase() === playerName().toLowerCase() ? " (c’est toi 🙈)" : "";
+      const rows = [];
+      if (hofTab === "day") {
+        const flop = dailyTop.length >= 4 ? dailyTop[dailyTop.length - 1] : null;
+        if (flop) rows.push(["Flop du jour", flop, `${nameOf(flop)}${me(nameOf(flop))} · ${flop.score} pts au défi du jour`, true]);
+      } else if (wall) {
+        if (wall.moisi) rows.push(["Citron moisi", wall.moisi, `${nameOf(wall.moisi)}${me(nameOf(wall.moisi))} · lanterne rouge avec ${wall.moisi.score} pts`, true]);
+        if (wall.beurre) rows.push(["Main de beurre", wall.beurre, `${nameOf(wall.beurre)}${me(nameOf(wall.beurre))} · ${wall.beurre.drops} citrons écrasés par terre`]);
+        if (wall.acharne) rows.push(["Pressé·e pour rien", wall.acharne, `${nameOf(wall.acharne)}${me(nameOf(wall.acharne))} · ${wall.acharne.games} parties pour un record de ${wall.acharne.score} pts`]);
+      }
+      box.hidden = !rows.length;
+      if (!rows.length) return;
+      box.append(el("div", { class: "pep-title" }, "Le Mur des Pépins"),
+        el("p", { class: "pep-sub", text: "Les distinctions dont personne ne veut. Pour en sortir, une seule solution : rejouer." }),
+        el("ul", { class: "pep-list" }, rows.map(([title, h, txt, moldy]) => el("li", {},
+          avEl(h.avatar, moldy ? "pep-av moisi" : "pep-av"),
+          el("span", {}, el("strong", { text: title }), el("small", { text: txt }))))));
     }
     const parseGhost = (gh, isMe) => {
       if (!gh || !gh.trace) return null;
@@ -1428,7 +1457,7 @@
         const b = await rpc("daily_board", { p_player: PLAYER });
         dailyTop = (b?.top || []).filter(h => typeof h.score === "number"); dailyMine = b?.mine || null; dailyDay = b?.day || "";
       } catch {}
-      if (hofTab === "day") renderHof();
+      if (hofTab === "day") { renderHof(); renderWall(); }
       loadGhost(true);
     }
     // les records faits avant la correction sont restés sur le téléphone du joueur : on les envoie au classement
