@@ -761,7 +761,7 @@
 
     const screenXY = (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + x / W * r.width, y: r.top + y / H * r.height }; };
     const pageBurst = (n, kind, power, x = px, y = GY) => { const p = screenXY(x, y); FX.burst(p.x, p.y, { n, kind, power }); };
-    const pop = (x, y, txt, c) => { const hw = txt.length * 4 + 2; pops.push({ x: clamp(x, hw, W - hw), y, txt, t: 0, c }); };
+    const pop = (x, y, txt, c) => { const hw = txt.length * 2 + 2; pops.push({ x: clamp(x, hw, W - hw), y, txt, t: 0, c }); };
     const say = (txt, sub, dur = 100) => { banner = { txt, sub, t: 0, dur }; };
     const splash = (x, y, n = 6, c = K.y) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - .5) * 2.2, vy: -1 - Math.random() * 1.6, t: 0, c }); };
     const firework = (x, y, col = PARTY[Math.floor(Math.random() * PARTY.length)]) => { for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; bits.push({ x, y, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6, t: 0, c: i % 2 ? col : PARTY[(i >> 1) % PARTY.length], fw: 1 }); } Snd.play("boom"); };
@@ -806,7 +806,7 @@
       const t = it.type;
       if (t === "lemon") {
         combo++; maxCombo = Math.max(maxCombo, combo);
-        if (it.rain && midnight) { midnight.caught++; pop(px, GY - 34, "COUP " + midnight.caught); }
+        if (it.rain && midnight) midnight.caught++;
         const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
         score += mult; juice++; pop(it.x, GY - 10, "+" + mult, mult >= 4 ? K.P : null); Snd.play("catch"); splash(px, GY, 5);
         if (combo > 0 && combo % 15 === 0) say("COMBO " + combo, "CITRON EN FEU", 70);
@@ -931,6 +931,20 @@
 
     /* drawing */
     function text(t, x, y, size = 8, align = "center", color = C.ink) { g.font = size + "px " + FONT; g.textAlign = align; g.textBaseline = "top"; g.fillStyle = color; g.fillText(t, x, y); }
+    // mini police pixel 3x5 pour les messages pendant la partie (ils ne cachent plus le jeu)
+    const GLYPHS = { A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", F: "####..##.#..#..", G: ".###..#.##.#.##", H: "#.##.#####.##.#", I: "###.#..#..#.###", J: "..#..#..##.#.#.", K: "#.##.###.#.##.#", L: "#..#..#..#..###", M: "#.########.##.#", N: "##.#.##.##.##.#", O: ".#.#.##.##.#.#.", P: "##.#.###.#..#..", Q: ".#.#.##.###..##", R: "##.#.###.#.##.#", S: ".###...#...###.", T: "###.#..#..#..#.", U: "#.##.##.##.####", V: "#.##.##.##.#.#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", Z: "###..#.#.#..###", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.", "!": ".#..#..#.....#.", "'": ".#..#..........", ":": "....#.....#....", "/": "..#..#.#.#..#..", "+": "....#.###.#....", "-": "......###......", ".": ".............#.", "\u00b0": ".#.#.#.#.......", "\u00b7": ".......#.......", x: "...#.#.#.#.#...", " ": "..............." };
+    function tiny(t, x, y, color = C.ink, align = "center", sc = 1) {
+      const str = String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/X(?=\d)/g, "x");
+      const w = str.length * 4 * sc - sc;
+      let cx = Math.round(align === "center" ? x - w / 2 : align === "right" ? x - w : x);
+      g.fillStyle = color;
+      for (const ch of str) {
+        const gl = GLYPHS[ch] || GLYPHS[" "];
+        for (let i = 0; i < 15; i++) if (gl[i] === "#") g.fillRect(cx + (i % 3) * sc, Math.round(y) + Math.floor(i / 3) * sc, sc, sc);
+        cx += 4 * sc;
+      }
+      return w;
+    }
     function box(x, y, w, h) { g.fillStyle = C.li; g.fillRect(x, y, w, h); g.fillStyle = C.ink; g.fillRect(x, y, w, 2); g.fillRect(x, y + h - 2, w, 2); g.fillRect(x, y, 2, h); g.fillRect(x + w - 2, y, 2, h); }
     function drawGarland() {
       const sway = Math.round(Math.sin(frame / 40) * 1.5);
@@ -1006,12 +1020,19 @@
         const k = s.t / 40, x = Math.round(s.x); g.fillStyle = C.mid;
         g.fillRect(x - 5, H - 16, 11, 2); g.fillRect(x - 7 - k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x + 6 + k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x, H - 21 - k * 8, 2, 2);
       }
-      for (const p of pops) { const yy = Math.round(p.y - p.t * .35); text(p.txt, Math.round(p.x) + 1, yy + 1, 8, "center", C.li); text(p.txt, Math.round(p.x), yy, 8, "center", p.c || C.ink); }
+      for (const p of pops) { const yy = Math.round(p.y - p.t * .35); tiny(p.txt, Math.round(p.x) + 1, yy + 1, C.li); tiny(p.txt, Math.round(p.x), yy, p.c || C.ink); }
       if (banner) {
-        const a = banner.t < 8 ? banner.t / 8 : 1, w = 132, h = banner.sub ? 34 : 22, y = 44 - Math.round((1 - a) * 10);
-        box((W - w) / 2, y, w, h);
-        text(banner.txt, W / 2, y + 7);
-        if (banner.sub) text(banner.sub, W / 2, y + 20, 8, "center", C.mid);
+        // fine bande sous la guirlande : le jeu reste visible
+        const a = banner.t < 6 ? banner.t / 6 : banner.t > banner.dur - 8 ? (banner.dur - banner.t) / 8 : 1;
+        const line = banner.txt + (banner.sub ? " · " + banner.sub : "");
+        const two = line.length > 36, w = Math.min(W - 4, Math.max(two ? banner.txt.length : line.length, two ? (banner.sub || "").length : 0) * 4 + 9), h = two ? 15 : 9;
+        const y = 19 - Math.round((1 - a) * 6), x = Math.round((W - w) / 2);
+        g.globalAlpha = Math.max(0, a);
+        g.fillStyle = C.li; g.fillRect(x, y, w, h); g.fillStyle = C.ink; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1);
+        if (two) { tiny(banner.txt, W / 2, y + 2, C.ink); tiny(banner.sub, W / 2, y + 8, C.mid); }
+        else { const tw = banner.txt.length * 4, sw = banner.sub ? (banner.sub.length + 3) * 4 : 0, x0 = W / 2 - (tw + sw - 1) / 2;
+          tiny(banner.txt, x0, y + 2, C.ink, "left"); if (banner.sub) tiny("· " + banner.sub, x0 + tw + 4, y + 2, C.mid, "left"); }
+        g.globalAlpha = 1;
       }
     }
     function drawTitle() {
