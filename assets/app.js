@@ -932,7 +932,7 @@
     /* drawing */
     function text(t, x, y, size = 8, align = "center", color = C.ink) { g.font = size + "px " + FONT; g.textAlign = align; g.textBaseline = "top"; g.fillStyle = color; g.fillText(t, x, y); }
     // mini police pixel 3x5 pour les messages pendant la partie (ils ne cachent plus le jeu)
-    const GLYPHS = { A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", F: "####..##.#..#..", G: ".###..#.##.#.##", H: "#.##.#####.##.#", I: "###.#..#..#.###", J: "..#..#..##.#.#.", K: "#.##.###.#.##.#", L: "#..#..#..#..###", M: "#.########.##.#", N: "##.#.##.##.##.#", O: ".#.#.##.##.#.#.", P: "##.#.###.#..#..", Q: ".#.#.##.###..##", R: "##.#.###.#.##.#", S: ".###...#...###.", T: "###.#..#..#..#.", U: "#.##.##.##.####", V: "#.##.##.##.#.#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", Z: "###..#.#.#..###", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.", "!": ".#..#..#.....#.", "'": ".#..#..........", ":": "....#.....#....", "/": "..#..#.#.#..#..", "+": "....#.###.#....", "-": "......###......", ".": ".............#.", "\u00b0": ".#.#.#.#.......", "\u00b7": ".......#.......", x: "...#.#.#.#.#...", " ": "..............." };
+    const GLYPHS = { ">": "#...#...#.#.#..", A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", F: "####..##.#..#..", G: ".###..#.##.#.##", H: "#.##.#####.##.#", I: "###.#..#..#.###", J: "..#..#..##.#.#.", K: "#.##.###.#.##.#", L: "#..#..#..#..###", M: "#.########.##.#", N: "##.#.##.##.##.#", O: ".#.#.##.##.#.#.", P: "##.#.###.#..#..", Q: ".#.#.##.###..##", R: "##.#.###.#.##.#", S: ".###...#...###.", T: "###.#..#..#..#.", U: "#.##.##.##.####", V: "#.##.##.##.#.#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", Z: "###..#.#.#..###", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.", "!": ".#..#..#.....#.", "'": ".#..#..........", ":": "....#.....#....", "/": "..#..#.#.#..#..", "+": "....#.###.#....", "-": "......###......", ".": ".............#.", "\u00b0": ".#.#.#.#.......", "\u00b7": ".......#.......", x: "...#.#.#.#.#...", " ": "..............." };
     function tiny(t, x, y, color = C.ink, align = "center", sc = 1) {
       const str = String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/X(?=\d)/g, "x");
       const w = str.length * 4 * sc - sc;
@@ -948,12 +948,12 @@
     function box(x, y, w, h) { g.fillStyle = C.li; g.fillRect(x, y, w, h); g.fillStyle = C.ink; g.fillRect(x, y, w, 2); g.fillRect(x, y + h - 2, w, 2); g.fillRect(x, y, 2, h); g.fillRect(x + w - 2, y, 2, h); }
     function drawGarland() {
       const sway = Math.round(Math.sin(frame / 40) * 1.5);
-      g.fillStyle = C.ink; g.fillRect(0, 12, W, 1);
+      g.fillStyle = C.ink; g.fillRect(0, 8, W, 1);
       for (let x = 2, i = 0; x < W; x += 10, i++) {
         const dx = x + sway, lit = st === "play" && (Math.floor(frame / (fever > 0 ? 5 : 18)) + i) % 3 !== 0;
         g.fillStyle = lit ? PARTY[(i + Math.floor(frame / 30)) % 4] : C.mid;
-        g.fillRect(dx, 13, 5, 1); g.fillRect(dx + 1, 14, 3, 1); g.fillRect(dx + 2, 15, 1, 1);
-        if (lit && fever > 0) { g.globalAlpha = .35; g.fillRect(dx - 1, 16, 7, 2); g.globalAlpha = 1; }
+        g.fillRect(dx, 9, 5, 1); g.fillRect(dx + 1, 10, 3, 1); g.fillRect(dx + 2, 11, 1, 1);
+        if (lit && fever > 0) { g.globalAlpha = .35; g.fillRect(dx - 1, 12, 7, 2); g.globalAlpha = 1; }
       }
     }
     const STARS = Array.from({ length: 26 }, (_, i) => ({ x: (i * 53 + 17) % W, y: 18 + (i * 37) % 80, p: i * 7 }));
@@ -964,7 +964,7 @@
         g.save(); g.globalAlpha = .16;
         for (let i = 0; i < 4; i++) {
           const a = frame / 40 + i * 1.57, x2 = W / 2 + Math.cos(a) * 140;
-          g.fillStyle = PARTY[i]; g.beginPath(); g.moveTo(W / 2, 12); g.lineTo(x2 - 14, H); g.lineTo(x2 + 14, H); g.closePath(); g.fill();
+          g.fillStyle = PARTY[i]; g.beginPath(); g.moveTo(W / 2, 8); g.lineTo(x2 - 14, H); g.lineTo(x2 + 14, H); g.closePath(); g.fill();
         }
         g.restore();
       }
@@ -1002,23 +1002,25 @@
       }
     }
     function drawHud() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, 12);
-      text(String(score).padStart(5, "0"), 3, 2, 8, "left");
-      text(hourLabel(hourIdx), W / 2 + 4, 2, 8, "center", midnight ? (frame % 20 < 10 ? C.ink : C.mid) : C.ink);
-      if (inv > 0 || (midnight && midnight.phase === "rain")) { if (frame % 20 < 14) g.drawImage(INF, W - 20, 3); }
-      else for (let i = 0; i < 3; i++) g.drawImage(i < lives ? MINI : MINI_OFF, W - 26 + i * 8, 3);
+      // barres d'infos fines, en mini police : l'écran reste au jeu
+      g.fillStyle = C.bg; g.fillRect(0, 0, W, 8);
+      tiny(String(score).padStart(5, "0"), 3, 2, C.ink, "left");
+      tiny(hourLabel(hourIdx), W / 2, 2, midnight ? (frame % 20 < 10 ? C.ink : C.mid) : C.ink);
+      if (inv > 0 || (midnight && midnight.phase === "rain")) { if (frame % 20 < 14) g.drawImage(INF, W - 12, 2); }
+      else for (let i = 0; i < 3; i++) g.drawImage(i < lives ? MINI : MINI_OFF, W - 25 + i * 8, 1);
       // status line under the glass
-      g.fillStyle = C.mid; g.fillRect(0, H - 13, W, 1);
+      g.fillStyle = C.bg; g.fillRect(0, H - 8, W, 8);
+      g.fillStyle = C.mid; g.fillRect(0, H - 8, W, 1);
       const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
-      if (mult > 1) text("x" + mult, 3, H - 10, 8, "left", fever > 0 ? PARTY[(frame >> 2) % 4] : mult >= 4 ? K.P : C.ink);
+      if (mult > 1) tiny("x" + mult, 3, H - 6, fever > 0 ? PARTY[(frame >> 2) % 4] : mult >= 4 ? K.P : C.ink, "left");
       // ligne du bas : bonus en cours, sinon le prochain joueur à dépasser
       const status = inv > 0 ? "INVINCIBLE" : magnet > 0 ? "AIMANT" : slowmo > 0 ? "FRAIS" : midnight && midnight.phase === "rain" ? midnight.caught + "/12" : null;
-      if (status) { if (frame % 20 < 14) text(status, W / 2 + 2, H - 10, 8, "center", C.mid); }
-      else if (rivals.length) text(rivals[0].name + " " + rivals[0].score, W / 2 + 2, H - 10, 8, "center", C.mid);
-      g.drawImage(GLASSI, W - 30, H - 10); text(String(glasses), W - 3, H - 10, 8, "right");
+      if (status) { if (frame % 20 < 14) tiny(status, W / 2, H - 6, C.mid); }
+      else if (rivals.length) tiny("> " + rivals[0].name + " " + rivals[0].score, W / 2, H - 6, C.mid);
+      g.drawImage(GLASSI, W - 18, H - 6); tiny(String(glasses), W - 3, H - 6, C.ink, "right");
       for (const s of splats) {
         const k = s.t / 40, x = Math.round(s.x); g.fillStyle = C.mid;
-        g.fillRect(x - 5, H - 16, 11, 2); g.fillRect(x - 7 - k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x + 6 + k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x, H - 21 - k * 8, 2, 2);
+        g.fillRect(x - 5, H - 11, 11, 2); g.fillRect(x - 7 - k * 4, H - 14 - k * 6, 2, 2); g.fillRect(x + 6 + k * 4, H - 14 - k * 6, 2, 2); g.fillRect(x, H - 16 - k * 8, 2, 2);
       }
       for (const p of pops) { const yy = Math.round(p.y - p.t * .35); tiny(p.txt, Math.round(p.x) + 1, yy + 1, C.li); tiny(p.txt, Math.round(p.x), yy, p.c || C.ink); }
       if (banner) {
@@ -1026,7 +1028,7 @@
         const a = banner.t < 6 ? banner.t / 6 : banner.t > banner.dur - 8 ? (banner.dur - banner.t) / 8 : 1;
         const line = banner.txt + (banner.sub ? " · " + banner.sub : "");
         const two = line.length > 36, w = Math.min(W - 4, Math.max(two ? banner.txt.length : line.length, two ? (banner.sub || "").length : 0) * 4 + 9), h = two ? 15 : 9;
-        const y = 19 - Math.round((1 - a) * 6), x = Math.round((W - w) / 2);
+        const y = 14 - Math.round((1 - a) * 6), x = Math.round((W - w) / 2);
         g.globalAlpha = Math.max(0, a);
         g.fillStyle = C.li; g.fillRect(x, y, w, h); g.fillStyle = C.ink; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1);
         if (two) { tiny(banner.txt, W / 2, y + 2, C.ink); tiny(banner.sub, W / 2, y + 8, C.mid); }
