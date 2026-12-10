@@ -639,22 +639,53 @@
       return c;
     };
     const M = { k: C.ink, l: C.li, m: C.mid, y: C.bg };
+    // couleurs façon Game Boy Color : chaque objet a ses teintes, le ciel change avec l'heure
+    const K = {
+      k: "#2a2b20", w: "#ffffff", Y: "#fff7b0", y: "#ffe03a", o: "#e3a40a", g: "#5cbf4a",
+      b: "#a0663a", B: "#5e3518", i: "#e8fbff", c: "#78d6f2", v: "#3fae68", V: "#1f7040",
+      G: "#ffd23a", O: "#f08c12", s: "#e4e7ee", S: "#8d93a3", p: "#ff74ad", P: "#c93a78"
+    };
+    const PALS = [
+      ["#ebe47c", "#f9f4bd", "#9c9d3e", "#2a2b20"],   // 20H : citron
+      ["#f3d667", "#fcf0b6", "#b08a2c", "#2a2b20"],   // 21H : apéro doré
+      ["#f7bb78", "#fde4c4", "#b5653a", "#2b1f1a"],   // 22H : coucher de soleil
+      ["#f4a3ad", "#fde1e5", "#b24e6c", "#2b1a22"],   // 23H : rose
+      ["#c4a8ec", "#ede3fc", "#7550b0", "#1f1830"],   // 00H : violet de minuit
+      ["#262350", "#3b3775", "#a99cf0", "#fff4a8"]    // après minuit : nuit blanche
+    ];
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const palNow = PALS[0].map(hex);
+    let palIdx = 0;
+    function tickPalette(dt) {
+      const tgt = PALS[palIdx].map(hex), k = Math.min(1, dt * .035);
+      palNow.forEach((c, j) => c.forEach((v, n) => { c[n] = v + (tgt[j][n] - v) * k; }));
+      const rgb = c => `rgb(${c.map(Math.round).join(",")})`;
+      C.bg = rgb(palNow[0]); C.li = rgb(palNow[1]); C.mid = rgb(palNow[2]); C.ink = rgb(palNow[3]);
+    }
+    const PARTY = ["#ff74ad", "#78d6f2", "#ffe03a", "#5cbf4a", "#ffffff", "#f08c12"];
     const S_ = {
-      lemon: spr(["....kkkkk....", "..kklllllmk..", ".kllllllllmk.", "kklllllllmmkk", ".kllllllmmmk.", "..kkllmmmkk..", "....kkkkk...."], M),
-      seed: spr(["..k..", ".kmk.", "kkmkk", "kkkkk", "kkkkk", ".kkk.", "..k.."], M),
-      ice: spr([".kkkkkk.", "kllllllk", "klyyllmk", "klyllllk", "kllllmmk", "kllllmmk", "kmmmmmmk", ".kkkkkk."], M),
-      bottle: spr([".kkk.", ".kmk.", "..k..", ".kmk.", ".kmk.", "kmmmk", "kmllk", "kmllk", "kmmmk", "kmmmk", "kmmmk", "kkkkk"], M)
+      lemon: spr(["......kg.....", "....kkkkk....", "..kkYYyyyok..", ".kYYyyyyyyok.", "kkYyyyyyyyokk", ".kyyyyyyyook.", "..kkyyyookk..", "....kkkkk...."], K),
+      seed: spr(["..k..", ".kbk.", "kbbBk", "kbBBk", "kBBBk", ".kBk.", "..k.."], K),
+      ice: spr([".kkkkkk.", "kiiiiick", "kiwwiick", "kiwiiick", "kiiiicck", "kiiiicck", "kcccccck", ".kkkkkk."], K),
+      bottle: spr([".kkk.", ".kGk.", "..k..", ".kvk.", ".kvk.", "kvvVk", "kvwVk", "kGGOk", "kvvVk", "kvvVk", "kvVVk", "kkkkk"], K)
     };
     const discoRows = ["...kkk...", ".kmlmlmk.", ".klmlmlk.", "kmlmlmlmk", "klmlmlmlk", "kmlmlmlmk", ".klmlmlk.", ".kmlmlmk.", "...kkk..."];
-    S_.disco = spr(discoRows, M); const DISCO2 = spr(discoRows, { k: C.ink, l: C.mid, m: C.li });
+    S_.disco = spr(discoRows, { k: K.k, l: K.s, m: K.S }); const DISCO2 = spr(discoRows, { k: K.k, l: K.p, m: K.c });
     const miniRows = ["..kkk..", ".klllk.", "kllllmk", ".klmmk.", "..kkk.."];
-    const MINI = spr(miniRows, M), MINI_OFF = spr(miniRows, { k: C.ink, l: C.bg, m: C.bg });
-    const SLICE = spr([".kkk.", "klmlk", "kmkmk", "klmlk", ".kkk."], M);
-    const GLASSI = spr(["kkkkk", "kmmmk", ".kmk.", "..k..", ".kkk."], M);
+    const MINI = spr(miniRows, { k: K.k, l: K.y, m: K.o }), MINI_OFF = spr(miniRows, { k: "rgba(42,43,32,.45)" });
+    const SLICE = spr([".kkk.", "kYyYk", "kykyk", "kYyYk", ".kkk."], K);
+    const GLASSI = spr(["kkkkk", "kyyyk", ".kyk.", "..k..", ".kkk."], K);
+    // MAJ 2.0 : citron d'or, shaker aimanté, étoile à paillettes (invincible)
+    S_.gold = spr(["......kg.....", "....kkkkk....", "..kkwwGGGOk..", ".kwwGGGGGGOk.", "kkwGGGGGGGOkk", ".kGGGGGGGOOk.", "..kkGGGOOkk..", "....kkkkk...."], K);
+    S_.shaker = spr(["..kkk..", "..kpk..", ".kkkkk.", "kssssSk", "kswssSk", "kssssSk", "kkkkkkk", "kssssSk", "ksssSSk", "kssssSk", ".kkkkk."], K);
+    S_.star = spr(["....k....", "...kpk...", "...kpk...", "kkkkwkkkk", "kpppwppPk", ".kppppPk.", "..kppPk..", ".kpPkkPk.", ".kPk.kPk.", ".kk...kk."], K);
+    const INF = spr([".pp...pp.", "p..p.p..p", "p...p...p", "p..p.p..p", ".pp...pp."], K);
+    const POWER = { gold: 1, shaker: 1, star: 1, disco: 1, bottle: 1 };
 
     let st = "title", score = 0, lives = 3, combo = 0, juice = 0, glasses = 0, items = [], pops = [], splats = [], bits = [];
     let px = W / 2, prevPx = W / 2, lean = 0, target = null, elapsed = 0, spawn = 0, fever = 0, slowmo = 0, shake = 0, flash = 0, frame = 0, overT = 0;
     let hourIdx = 0, midnight = null, banner = null, page = 0, pageT = 0, maxHour = 0;
+    let inv = 0, magnet = 0, maxCombo = 0, cleanHour = true, rivals = [], kingSaid = false, lastFinal = null;
     let raf = 0, lastT = 0, visible = false, dragging = false, pending = 0;
     let hof = [], myBest = 0, myRank = 0, connected = false;
     let PLAYER = lsGet("lemonovo-player");
@@ -674,6 +705,11 @@
     const playerName = () => cleanName(lsGet("lemonovo-name") || myReg()?.firstName || lsGet("lemonovo-ini")) || "Citron";
     const playerAvatar = () => { const a = lsGet("lemonovo-avatar"); return AV && AV.valid(a) ? a : "classique"; };
     const iniOf = n => n.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "CIT";
+    // nom court pour l'écran de la console (police pixel : sans accents, 5 lettres)
+    const shortName = h => (nameOf(h).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ")[0] || "???").slice(0, 5);
+    // après minuit, l'écran passe en mode nuit
+    let isNight = false;
+    const night = on => { isNight = !!on; };
     const nameOf = h => cleanName(h.name || h.initials) || "???";
     const prizeIcon = () => { const s = el("span", { class: "tk", "aria-hidden": "true" }); s.innerHTML = $(".prize-ic").innerHTML; return s; };
     const avEl = (id, cls) => { const s = el("span", { class: "av " + (cls || ""), "aria-hidden": "true" }); s.innerHTML = AV ? AV.svg(id || "classique") : ""; return s; };
@@ -711,6 +747,11 @@
         else if (n === "bell") [0, .45, .9].forEach(w => { T(523, .7, w, "triangle", .09); T(1046, .5, w, "sine", .03); });
         else if (n === "boom") { T(90 + Math.random() * 60, .25, 0, "sawtooth", .05); T(1400 + Math.random() * 800, .05, .05, "square", .02); }
         else if (n === "loaded") [659, 784, 988, 1319, 1568].forEach((f, i) => T(f, .14, i * .09, "square", .05));
+        else if (n === "gold") [1047, 1319, 1568, 2093, 2637].forEach((f, i) => T(f, .09, i * .045, "square", .045));
+        else if (n === "magnet") [220, 330, 440, 660].forEach((f, i) => T(f, .1, i * .05, "triangle", .08));
+        else if (n === "star") [523, 784, 1047, 784, 1047, 1319, 1568, 2093].forEach((f, i) => T(f, .07, i * .05, "square", .045));
+        else if (n === "crack") { T(300, .05, 0, "square", .05); T(1200, .05, .04, "square", .03); }
+        else if (n === "pass") { T(784, .07); T(1175, .07, .07); T(1568, .14, .14); }
       }
     };
     const sndBtn = $("#g-sound");
@@ -720,21 +761,27 @@
 
     const screenXY = (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + x / W * r.width, y: r.top + y / H * r.height }; };
     const pageBurst = (n, kind, power, x = px, y = GY) => { const p = screenXY(x, y); FX.burst(p.x, p.y, { n, kind, power }); };
-    const pop = (x, y, txt) => pops.push({ x: clamp(x, 24, W - 24), y, txt, t: 0 });
+    const pop = (x, y, txt, c) => { const hw = txt.length * 4 + 2; pops.push({ x: clamp(x, hw, W - hw), y, txt, t: 0, c }); };
     const say = (txt, sub, dur = 100) => { banner = { txt, sub, t: 0, dur }; };
-    const splash = (x, y, n = 6, c = C.mid) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - .5) * 2.2, vy: -1 - Math.random() * 1.6, t: 0, c }); };
-    const firework = (x, y) => { for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; bits.push({ x, y, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6, t: 0, c: i % 2 ? C.ink : C.mid, fw: 1 }); } Snd.play("boom"); };
+    const splash = (x, y, n = 6, c = K.y) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - .5) * 2.2, vy: -1 - Math.random() * 1.6, t: 0, c }); };
+    const firework = (x, y, col = PARTY[Math.floor(Math.random() * PARTY.length)]) => { for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; bits.push({ x, y, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6, t: 0, c: i % 2 ? col : PARTY[(i >> 1) % PARTY.length], fw: 1 }); } Snd.play("boom"); };
 
     function start() {
       st = "play"; score = 0; lives = 3; combo = 0; juice = 0; glasses = 0; items = []; pops = []; splats = []; bits = [];
       px = prevPx = W / 2; target = null; elapsed = 0; spawn = 50; fever = 0; slowmo = 0; shake = 0; flash = 0;
       hourIdx = 0; maxHour = 0; midnight = null; say("20H", "LA SOIREE COMMENCE", 90);
+      palIdx = 0; inv = 0; magnet = 0; maxCombo = 0; cleanHour = true; kingSaid = false; lastFinal = null; night(false);
+      // les rivaux du Hall of fame, du plus petit au plus grand score : on les dépasse un par un
+      rivals = hof.filter(h => !h.me && h.score > 0).map(h => ({ name: shortName(h), score: h.score })).sort((a, b) => a.score - b.score);
       $("#hof-form").hidden = true; $("#g-led").classList.add("on");
       Snd.play("start"); buzz(10); kick();
       hooks.start?.();
     }
     function over() {
       st = "over"; overT = 0; $("#g-led").classList.remove("on");
+      const others = hof.filter(h => !h.me);
+      const above = others.filter(h => h.score > score).sort((a, b) => a.score - b.score);
+      lastFinal = { place: above.length + 1, unknown: others.length >= 10 && above.length >= 10, next: above[0] ? { name: shortName(above[0]), gap: above[0].score - score + 1 } : null };
       Snd.play("over"); buzz([30, 60, 30]);
       if (score > localBest) { localBest = score; lsSet("lemonovo-best", String(score)); }
       if (score > 0 && sb && score > myBest) {
@@ -748,16 +795,20 @@
       hooks.over?.(score);
     }
     function loseLife(x, label) {
-      lives--; combo = 0; shake = 10; pop(x, GY - 10, label); buzz(40);
+      cleanHour = false; combo = 0;
+      // vies infinies : pendant les 12 coups de minuit et sous l'étoile à paillettes
+      if (inv > 0 || (midnight && midnight.phase === "rain")) { shake = 4; pop(x, GY - 10, "OUPS"); buzz(15); return false; }
+      lives--; shake = 10; pop(x, GY - 10, label); buzz(40);
       if (lives <= 0) { over(); return true; }
       return false;
     }
     function caught(it) {
       const t = it.type;
       if (t === "lemon") {
-        combo++;
+        combo++; maxCombo = Math.max(maxCombo, combo);
+        if (it.rain && midnight) { midnight.caught++; pop(px, GY - 34, "COUP " + midnight.caught); }
         const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
-        score += mult; juice++; pop(it.x, GY - 10, "+" + mult); Snd.play("catch"); splash(px, GY, 5);
+        score += mult; juice++; pop(it.x, GY - 10, "+" + mult, mult >= 4 ? K.P : null); Snd.play("catch"); splash(px, GY, 5);
         if (combo > 0 && combo % 15 === 0) say("COMBO " + combo, "CITRON EN FEU", 70);
         hooks.lemon?.();
         if (juice >= 10) {
@@ -769,26 +820,45 @@
         fever = 6; score += 5; say("DISCO", "POINTS x2", 70); Snd.play("disco"); flash = 12; buzz([15, 25, 15]);
         pageBurst(40, "party", 1.1);
       } else if (t === "ice") {
-        slowmo = 5; score += 2; say("FRAIS !", "TOUT RALENTIT", 70); Snd.play("ice"); splash(px, GY, 8, C.li);
+        slowmo = 5; score += 2; say("FRAIS !", "TOUT RALENTIT", 70); Snd.play("ice"); splash(px, GY, 8, K.c);
       } else if (t === "bottle") {
-        Snd.play("pop"); splash(px, GY - 4, 10, C.li);
+        Snd.play("pop"); splash(px, GY - 4, 10, K.G);
         if (lives < 3) { lives++; say("POP !", "+1 VIE", 70); } else { score += 15; pop(px, GY - 12, "POP +15"); }
         buzz([8, 20, 8]);
+      } else if (t === "gold") {
+        combo++; maxCombo = Math.max(maxCombo, combo); juice++; hooks.lemon?.();
+        const b = 25 * (fever > 0 ? 2 : 1); score += b; pop(px, GY - 14, "OR +" + b);
+        say("CITRON D'OR", "+" + b + " POINTS", 60); Snd.play("gold"); flash = 10; buzz([10, 20, 10, 20]);
+        pageBurst(36, "glitter", 1.1);
+      } else if (t === "shaker") {
+        magnet = 6; score += 3; say("SHAKER !", "LES CITRONS VIENNENT", 70); Snd.play("magnet"); buzz([8, 16, 8]);
+      } else if (t === "star") {
+        inv = 7; score += 5; say("PAILLETTES", "VIES INFINIES 7 S", 80); Snd.play("star"); flash = 12; buzz([10, 20, 10, 20, 30]);
+        pageBurst(50, "party", 1.2);
+      } else if (inv > 0) {
+        score += 3; pop(it.x, GY - 10, "CRAC +3"); Snd.play("crack"); splash(px, GY, 6, K.b);
       } else {
         Snd.play("hurt"); loseLife(it.x, "PEPIN !");
+      }
+      // on dépasse les joueurs du Hall of fame un par un
+      while (rivals.length && score > rivals[0].score) {
+        const r = rivals.shift();
+        if (!rivals.length && !kingSaid) { kingSaid = true; say("N°1 !", "ROI DU CITRON", 110); Snd.play("cheers"); pageBurst(60, "party", 1.4); }
+        else { say(r.name + " DEPASSE", rivals.length ? "PROCHAIN : " + rivals[0].name : "", 70); Snd.play("pass"); }
       }
     }
     function spawnItem(level, forceLemon) {
       const r = Math.random(), seedP = Math.min(.36, .11 + level * .03);
       let type = "lemon";
       if (!forceLemon) {
-        if (r < .04) type = "disco";
-        else if (r < .07 && level >= 2) type = "ice";
-        else if (r < (lives < 3 ? .1 : .085) && level >= 2) type = "bottle";
-        else if (r < .1 + seedP) type = "seed";
+        const table = [["disco", .04, 1], ["ice", .03, 2], ["bottle", lives < 3 ? .03 : .015, 2], ["gold", .018, 1], ["shaker", .02, 3], ["star", .013, 3]];
+        let acc = 0;
+        for (const [k, pr, min] of table) { if (level < min) continue; acc += pr; if (r < acc) { type = k; break; } }
+        if (type === "lemon" && r < acc + seedP) type = "seed";
       }
-      const x = 12 + Math.random() * (W - 24);
-      const it = { type, x, bx: x, y: 8, vy: (forceLemon ? .9 : .5) + level * .09 + Math.random() * .3, amp: 0, ph: Math.random() * 6 };
+      // minuit : les 12 citrons suivent un zigzag, rattrapables avec du doigté
+      const x = forceLemon && midnight ? clamp(W / 2 + Math.sin(midnight.left * 1.15 + midnight.seed) * 58, 12, W - 12) : 12 + Math.random() * (W - 24);
+      const it = { type, x, bx: x, y: 8, rain: !!forceLemon, vy: forceLemon ? 1.05 : .5 + level * .09 + Math.random() * .3, amp: 0, ph: Math.random() * 6 };
       if (type === "lemon" && level >= 3 && !forceLemon && Math.random() < .3) it.amp = 10 + Math.random() * 10;
       items.push(it);
       if (type === "seed" && level >= 4 && Math.random() < .35) items.push({ ...it, bx: clamp(x + (Math.random() < .5 ? -22 : 22), 12, W - 12), x: 0, y: -8 });
@@ -799,11 +869,16 @@
       // in-game clock: 20H → 00H, then the night goes on
       const hNow = Math.floor(elapsed / HOUR_LEN);
       if (hNow > hourIdx && !midnight) {
+        // heure parfaite : aucun citron raté, aucun pépin
+        const perfect = cleanHour ? 10 * (hourIdx + 1) : 0; cleanHour = true;
+        if (perfect) { score += perfect; pageBurst(20, "glitter", .8); }
         hourIdx = hNow; maxHour = Math.max(maxHour, hourIdx);
-        if (hourIdx === 4) { midnight = { left: 12, t: 0, phase: "rain" }; say("MINUIT", "12 COUPS, 12 CITRONS", 120); Snd.play("bell"); }
-        else { say(hourLabel(hourIdx), hourIdx > 4 ? "LA NUIT CONTINUE" : "ENCORE PLUS VITE", 70); Snd.play("hour"); }
+        if (hourIdx === 4) { midnight = { left: 12, t: -40, phase: "rain", caught: 0, seed: Math.random() * 6 }; say("MINUIT", "VIES INFINIES !", 120); Snd.play("bell"); }
+        else { say(hourLabel(hourIdx), perfect ? "HEURE PARFAITE +" + perfect : hourIdx > 4 ? (hourIdx === 5 ? "AFTER : NUIT BLANCHE" : "LA NUIT CONTINUE") : "ENCORE PLUS VITE", 70); Snd.play("hour"); }
+        if (hourIdx >= 5) night(true);
       }
       const level = 1 + hourIdx;
+      palIdx = isNight ? 5 : Math.min(4, hourIdx);
       const sp = 2.3 + Math.min(1.5, level * .12);
       prevPx = px;
       if (keys.l) { px -= sp * dt; target = null; }
@@ -814,8 +889,13 @@
       if (midnight) {
         midnight.t += dt;
         if (midnight.phase === "rain") {
-          if (midnight.left > 0 && midnight.t > 9) { midnight.t = 0; midnight.left--; spawnItem(level, true); }
-          if (midnight.left === 0 && !items.length) { midnight.phase = "fw"; midnight.t = 0; score += 25; say("BONNE ANNEE", "+25 · ENCORE !", 150); flash = 14; pageBurst(90, "party", 1.6, W / 2, 40); buzz([20, 40, 20, 40, 60]); }
+          if (midnight.left > 0 && midnight.t > 24) { midnight.t = 0; midnight.left--; spawnItem(level, true); }
+          if (midnight.left === 0 && !items.length) {
+            const perfect = midnight.caught === 12, b = perfect ? 75 : 25 + midnight.caught * 2;
+            midnight.phase = "fw"; midnight.t = 0; score += b;
+            say(perfect ? "12 SUR 12 !" : "BONNE ANNEE", (perfect ? "PARFAIT +" : midnight.caught + "/12 · +") + b, 150);
+            flash = 14; pageBurst(perfect ? 140 : 90, "party", 1.6, W / 2, 40); buzz([20, 40, 20, 40, 60]); night(true);
+          }
         } else if (midnight.phase === "fw") {
           if (midnight.t >= (midnight.next || 0)) { firework(20 + Math.random() * (W - 40), 30 + Math.random() * 40); midnight.next = midnight.t + 18; }
           if (midnight.t > 160) { midnight = null; elapsed = Math.max(elapsed, (hourIdx + 1) * HOUR_LEN - 2); }
@@ -828,19 +908,22 @@
         const it = items[i], s = it.type === "disco" ? S_.disco : S_[it.type];
         const prevBottom = it.y + s.height;
         it.y += it.vy * dt * speed;
+        if (magnet > 0 && (it.type === "lemon" || it.type === "gold") && it.y > 24) it.bx += clamp(px - it.bx, -1.4 * dt, 1.4 * dt);
         it.x = it.amp ? clamp(it.bx + Math.sin(it.y / 14 + it.ph) * it.amp, 8, W - 8) : it.bx;
         const bottom = it.y + s.height;
         if (bottom >= GY - 1 && prevBottom <= GY + 6 && Math.abs(it.x - px) <= 10) { items.splice(i, 1); caught(it); if (st !== "play") return; continue; }
         if (it.y > H - 6) {
           items.splice(i, 1);
           if (it.type === "lemon") { splats.push({ x: it.x, t: 0 }); Snd.play("miss"); if (loseLife(it.x, "SPLASH")) return; }
+          else if (it.type === "gold") cleanHour = false;
         }
       }
       fever = Math.max(0, fever - dt / 60); slowmo = Math.max(0, slowmo - dt / 60);
+      inv = Math.max(0, inv - dt / 60); magnet = Math.max(0, magnet - dt / 60);
     }
     function idle(dt) {
       if (st === "over") { overT += dt; return; }
-      pageT += dt; if (pageT > 260) { pageT = 0; page = (page + 1) % 2; }
+      pageT += dt; if (pageT > 260) { pageT = 0; page = (page + 1) % 3; }
       spawn -= dt;
       if (page === 0 && spawn <= 0 && items.length < 6) { spawn = 40 + Math.random() * 40; const x = 10 + Math.random() * (W - 20); items.push({ type: Math.random() < .15 ? "disco" : "lemon", x, bx: x, y: -10, vy: .35 + Math.random() * .3 }); }
       for (let i = items.length - 1; i >= 0; i--) { items[i].y += items[i].vy * dt; if (items[i].y > H) items.splice(i, 1); }
@@ -853,16 +936,30 @@
       const sway = Math.round(Math.sin(frame / 40) * 1.5);
       g.fillStyle = C.ink; g.fillRect(0, 12, W, 1);
       for (let x = 2, i = 0; x < W; x += 10, i++) {
-        g.fillStyle = i % 2 ? C.mid : C.ink;
-        const dx = x + sway;
+        const dx = x + sway, lit = st === "play" && (Math.floor(frame / (fever > 0 ? 5 : 18)) + i) % 3 !== 0;
+        g.fillStyle = lit ? PARTY[(i + Math.floor(frame / 30)) % 4] : C.mid;
         g.fillRect(dx, 13, 5, 1); g.fillRect(dx + 1, 14, 3, 1); g.fillRect(dx + 2, 15, 1, 1);
+        if (lit && fever > 0) { g.globalAlpha = .35; g.fillRect(dx - 1, 16, 7, 2); g.globalAlpha = 1; }
+      }
+    }
+    const STARS = Array.from({ length: 26 }, (_, i) => ({ x: (i * 53 + 17) % W, y: 18 + (i * 37) % 80, p: i * 7 }));
+    function drawAmbience() {
+      if (palIdx === 5) for (const s of STARS) { if ((frame + s.p) % 90 < 70) { g.fillStyle = (frame + s.p) % 90 < 8 ? "#ffffff" : C.mid; g.fillRect(s.x, s.y, 1, 1); } }
+      if (fever > 0) {
+        // boule disco : faisceaux colorés qui balaient l'écran
+        g.save(); g.globalAlpha = .16;
+        for (let i = 0; i < 4; i++) {
+          const a = frame / 40 + i * 1.57, x2 = W / 2 + Math.cos(a) * 140;
+          g.fillStyle = PARTY[i]; g.beginPath(); g.moveTo(W / 2, 12); g.lineTo(x2 - 14, H); g.lineTo(x2 + 14, H); g.closePath(); g.fill();
+        }
+        g.restore();
       }
     }
     function drawItems() {
       for (const it of items) {
         const s = it.type === "disco" ? (frame % 16 < 8 ? S_.disco : DISCO2) : S_[it.type];
         g.drawImage(s, Math.round(it.x - s.width / 2), Math.round(it.y));
-        if ((it.type === "disco" || it.type === "bottle") && frame % 12 < 6) { g.fillStyle = C.ink; const sx = Math.round(it.x) + 6, sy = Math.round(it.y) - 2; g.fillRect(sx, sy, 1, 3); g.fillRect(sx - 1, sy + 1, 3, 1); }
+        if (POWER[it.type] && frame % 12 < 6) { g.fillStyle = C.ink; const sx = Math.round(it.x) + 6, sy = Math.round(it.y) - 2; g.fillRect(sx, sy, 1, 3); g.fillRect(sx - 1, sy + 1, 3, 1); }
       }
     }
     function drawGlass() {
@@ -872,9 +969,13 @@
         g.fillStyle = C.ink;
         if (r === 0) { g.fillRect(cx - hw + off, y, hw * 2, 1); continue; }
         g.fillRect(cx - hw + off, y, 1, 1); g.fillRect(cx + hw - 1 + off, y, 1, 1);
-        if (hw * 2 - 2 > 0) { g.fillStyle = (8 - r) < fillRows ? (fever > 0 && frame % 8 < 4 ? C.ink : C.mid) : (slowmo > 0 && r < 3 ? C.bg : C.li); g.fillRect(cx - hw + 1 + off, y, hw * 2 - 2, 1); }
+        if (hw * 2 - 2 > 0) { g.fillStyle = (8 - r) < fillRows ? (fever > 0 ? PARTY[(r + Math.floor(frame / 4)) % 4] : r % 3 === 0 ? K.Y : K.y) : (slowmo > 0 && r < 3 ? K.c : C.li); g.fillRect(cx - hw + 1 + off, y, hw * 2 - 2, 1); }
       }
       g.fillStyle = C.ink; g.fillRect(cx - 1, top + 9, 2, 5); g.fillRect(cx - 5, top + 14, 10, 2);
+      if (combo >= 15) for (let i = 0; i < 3; i++) { const fx = cx - 4 + i * 4 + Math.round(Math.sin(frame / 5 + i) * 1.5), fh = 2 + ((frame + i * 5) % 9 < 5 ? 2 : 0); g.fillStyle = K.O; g.fillRect(fx, top - fh - 1, 2, fh); g.fillStyle = K.y; g.fillRect(fx, top - 2, 2, 1); }
+      // paillettes autour du verre (invincible) et ondes de l'aimant
+      if (inv > 0 && (inv > 2 || frame % 10 < 6)) for (let i = 0; i < 4; i++) { const a = frame / 9 + i * 1.57; g.fillStyle = PARTY[(i + (frame >> 3)) % 4]; g.fillRect(Math.round(cx + Math.cos(a) * 13), Math.round(top + 5 + Math.sin(a) * 9), 1, 1); }
+      if (magnet > 0 && frame % 20 < 10) { g.fillStyle = K.p; g.fillRect(cx - 12, top - 6, 2, 1); g.fillRect(cx + 11, top - 6, 2, 1); g.fillRect(cx - 15, top - 10, 2, 1); g.fillRect(cx + 14, top - 10, 2, 1); }
       g.drawImage(SLICE, cx + 5 + Math.round(-lean), top - 4);
       if (juice > 5 && frame % 30 < 15) { g.fillStyle = C.li; g.fillRect(cx - 2, top + 3, 1, 1); g.fillRect(cx + 1, top + 5, 1, 1); }
     }
@@ -890,18 +991,22 @@
       g.fillStyle = C.bg; g.fillRect(0, 0, W, 12);
       text(String(score).padStart(5, "0"), 3, 2, 8, "left");
       text(hourLabel(hourIdx), W / 2 + 4, 2, 8, "center", midnight ? (frame % 20 < 10 ? C.ink : C.mid) : C.ink);
-      for (let i = 0; i < 3; i++) g.drawImage(i < lives ? MINI : MINI_OFF, W - 26 + i * 8, 3);
+      if (inv > 0 || (midnight && midnight.phase === "rain")) { if (frame % 20 < 14) g.drawImage(INF, W - 20, 3); }
+      else for (let i = 0; i < 3; i++) g.drawImage(i < lives ? MINI : MINI_OFF, W - 26 + i * 8, 3);
       // status line under the glass
       g.fillStyle = C.mid; g.fillRect(0, H - 13, W, 1);
       const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
-      if (mult > 1) text("x" + mult, 3, H - 10, 8, "left", fever > 0 && frame % 16 < 8 ? C.mid : C.ink);
-      if (slowmo > 0 && frame % 20 < 14) text("FRAIS", W / 2, H - 10, 8, "center", C.mid);
+      if (mult > 1) text("x" + mult, 3, H - 10, 8, "left", fever > 0 ? PARTY[(frame >> 2) % 4] : mult >= 4 ? K.P : C.ink);
+      // ligne du bas : bonus en cours, sinon le prochain joueur à dépasser
+      const status = inv > 0 ? "INVINCIBLE" : magnet > 0 ? "AIMANT" : slowmo > 0 ? "FRAIS" : midnight && midnight.phase === "rain" ? midnight.caught + "/12" : null;
+      if (status) { if (frame % 20 < 14) text(status, W / 2 + 2, H - 10, 8, "center", C.mid); }
+      else if (rivals.length) text(rivals[0].name + " " + rivals[0].score, W / 2 + 2, H - 10, 8, "center", C.mid);
       g.drawImage(GLASSI, W - 30, H - 10); text(String(glasses), W - 3, H - 10, 8, "right");
       for (const s of splats) {
         const k = s.t / 40, x = Math.round(s.x); g.fillStyle = C.mid;
         g.fillRect(x - 5, H - 16, 11, 2); g.fillRect(x - 7 - k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x + 6 + k * 4, H - 19 - k * 6, 2, 2); g.fillRect(x, H - 21 - k * 8, 2, 2);
       }
-      for (const p of pops) text(p.txt, Math.round(p.x), Math.round(p.y - p.t * .35), 8);
+      for (const p of pops) { const yy = Math.round(p.y - p.t * .35); text(p.txt, Math.round(p.x) + 1, yy + 1, 8, "center", C.li); text(p.txt, Math.round(p.x), yy, 8, "center", p.c || C.ink); }
       if (banner) {
         const a = banner.t < 8 ? banner.t / 8 : 1, w = 132, h = banner.sub ? 34 : 22, y = 44 - Math.round((1 - a) * 10);
         box((W - w) / 2, y, w, h);
@@ -917,8 +1022,17 @@
         text("PRESSE", W / 2, 48, 16);
         g.fillStyle = C.ink; g.fillRect(W / 2 + 34, 44, 3, 2); g.fillRect(W / 2 + 36, 43, 2, 1);
         const bob = Math.round(Math.sin(frame / 14) * 2);
-        g.drawImage(S_.lemon, W / 2 - 13, 70 + bob, 26, 14);
+        g.drawImage(S_.lemon, W / 2 - 13, 68 + bob, 26, 16);
         if (frame % 50 < 32) text("A : JOUER", W / 2, 92);
+        text("MAJ 2.0", W / 2, 101, 8, "center", C.mid);
+      } else if (page === 2) {
+        box(8, 8, W - 16, 110);
+        text("NOUVEAU !", W / 2, 15);
+        const rows = [["gold", "+25 POINTS"], ["shaker", "AIMANT"], ["star", "INVINCIBLE"]];
+        rows.forEach(([k, t], i) => { const s = S_[k], y = 32 + i * 17; g.drawImage(s, 30 - Math.round(s.width / 2), y + 6 - Math.round(s.height / 2)); text(t, 46, y + 2, 8, "left"); });
+        text("MINUIT :", W / 2, 84, 8, "center");
+        text("VIES INFINIES", W / 2, 95, 8, "center", C.mid);
+        if (frame % 50 < 32) text("A : JOUER", W / 2, 106, 8, "center", C.mid);
       } else {
         box(8, 8, W - 16, 110);
         text("LE MENU", W / 2, 15);
@@ -933,21 +1047,28 @@
       text("RECORD " + String(best()).padStart(5, "0"), W / 2, 128, 8, "center", C.mid);
     }
     function drawOver() {
-      box(16, 30, W - 32, 78);
-      if (frame % 40 < 28) text("GAME OVER", W / 2, 38);
-      text("SCORE " + String(score).padStart(5, "0"), W / 2, 54);
-      text("JUSQU'A " + hourLabel(maxHour), W / 2, 68, 8, "center", C.mid);
-      if (score > 0 && score >= best()) text("RECORD !", W / 2, 80, 8, "center", frame % 20 < 10 ? C.ink : C.mid);
-      if (overT > 45) text("A : REJOUER", W / 2, 94);
+      box(10, 22, W - 20, 104);
+      if (frame % 40 < 28) text("GAME OVER", W / 2, 29);
+      text("SCORE " + String(score).padStart(5, "0"), W / 2, 43);
+      text("JUSQU'A " + hourLabel(maxHour), W / 2, 55, 8, "center", C.mid);
+      if (score > 0 && score >= best()) text("RECORD !", W / 2, 67, 8, "center", frame % 20 < 10 ? C.ink : C.mid);
+      else text("COMBO MAX " + maxCombo, W / 2, 67, 8, "center", C.mid);
+      // place au classement, et l'écart avec le joueur juste devant
+      if (lastFinal && score > 0 && sb && connected) {
+        text(lastFinal.unknown ? "HORS TOP 10" : lastFinal.place === 1 ? "1ER ! BRAVO" : lastFinal.place + "E PLACE", W / 2, 81);
+        if (lastFinal.next) text(lastFinal.next.name + " : -" + lastFinal.next.gap, W / 2, 93, 8, "center", C.mid);
+      }
+      if (overT > 45) text("A : REJOUER", W / 2, 110);
     }
     function draw(dt) {
       g.imageSmoothingEnabled = false;
       g.save();
       if (shake > 0) g.translate(Math.round((Math.random() - .5) * shake * .5), 0);
       // LCD ghosting: the previous frame fades instead of vanishing
-      g.globalAlpha = .62; g.fillStyle = flash > 0 && flash % 4 < 2 ? C.li : C.bg; g.fillRect(-6, 0, W + 12, H); g.globalAlpha = 1;
+      tickPalette(dt);
+      g.globalAlpha = .62; g.fillStyle = flash > 0 && flash % 4 < 2 ? (fever > 0 ? PARTY[(frame >> 1) % 4] : C.li) : C.bg; g.fillRect(-6, 0, W + 12, H); g.globalAlpha = 1;
       if (st === "title") drawTitle();
-      else { drawGarland(); drawItems(); drawGlass(); drawBits(dt); drawHud(); if (st === "over") drawOver(); }
+      else { drawAmbience(); drawGarland(); drawItems(); drawGlass(); drawBits(dt); drawHud(); if (st === "over") drawOver(); }
       g.restore();
     }
     function loop(t) {
