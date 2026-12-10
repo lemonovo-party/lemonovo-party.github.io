@@ -1259,7 +1259,8 @@
     const pressA = () => {
       if (!(st === "title" || (st === "over" && overT > 45))) return;
       if (!named) named = hasName();
-      if (!named) { playAfterName = true; openProfile("play"); toast("Avant de jouer, mets ton prénom 🍋"); buzz(20); return; }
+      // sur l'écran d'entrée (la partie qui charge la soirée), la fiche est cachée derrière : on ne bloque pas
+      if (!named && !document.documentElement.classList.contains("gated")) { playAfterName = true; openProfile("play"); toast("Avant de jouer, mets ton prénom 🍋"); buzz(20); return; }
       start();
     };
     const hold = (btn, k) => {
