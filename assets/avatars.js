@@ -10,7 +10,11 @@
     r: "#f9b233", R: "#d9781a", q: "#ffd98a",            // orangé (Meyer, yuzu)
     p: "#f59bb8", P: "#d9467a", n: "#ffd3e0",            // rose
     s: "#dfe3e6", S: "#8c949a", c: "#f6f1c8",            // disco, pulpe
-    m: "#ef7f9c"                                          // joues
+    m: "#ef7f9c",                                         // joues
+    i: "#e8fbff", b: "#9fdcf2",                           // givre
+    e: "#e0413c", E: "#a52a26",                           // rouge (pirate)
+    v: "#3b2d6b", V: "#6a54b8", u: "#241a45",             // cosmique
+    Q: "#ffd23a", Z: "#e8930f"                            // or
   };
 
   const blank = () => Array.from({ length: N }, () => Array(N).fill(""));
@@ -34,11 +38,11 @@
     }
   }
   const put = (grid, pts, c) => pts.forEach(([x, y]) => { if (y >= 0 && y < N && x >= 0 && x < N) grid[y][x] = c; });
-  function face(grid, { y = 7, x1 = 5, x2 = 10, cheeks = "m", wink = false } = {}) {
-    put(grid, [[x1, y], [x1, y + 1]], "k");
-    put(grid, wink ? [[x2 - 1, y + 1], [x2, y + 1], [x2 + 1, y + 1]] : [[x2, y], [x2, y + 1]], "k");
-    put(grid, [[x1 + 1, y + 3], [x2 - 1, y + 3]], "k");
-    put(grid, [[x1 + 2, y + 4], [x2 - 2, y + 4]], "k");
+  function face(grid, { y = 7, x1 = 5, x2 = 10, cheeks = "m", wink = false, ink = "k" } = {}) {
+    put(grid, [[x1, y], [x1, y + 1]], ink);
+    put(grid, wink ? [[x2 - 1, y + 1], [x2, y + 1], [x2 + 1, y + 1]] : [[x2, y], [x2, y + 1]], ink);
+    put(grid, [[x1 + 1, y + 3], [x2 - 1, y + 3]], ink);
+    put(grid, [[x1 + 2, y + 4], [x2 - 2, y + 4]], ink);
     if (cheeks) put(grid, [[x1 - 1, y + 3], [x2 + 1, y + 3]], cheeks);
   }
   function leaf(grid, x, y, flip = false) {
@@ -120,6 +124,72 @@
       put(g, [[4, 7], [9, 7]], "w");
       put(g, [[6, 11], [7, 11], [8, 11], [9, 11]], "k"); put(g, [[7, 12], [8, 12]], "P");
       put(g, [[1, 2], [14, 3], [13, 14]], "h");
+    },
+    givre(g) {
+      // citron givré : du givre sur le haut et des éclats de glace
+      body(g, lemonShape(), { base: "y", hi: "h", lo: "o" });
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y][x] && g[y][x] !== "k" && (y < 6 || (y === 6 && x % 3 !== 0))) g[y][x] = (x + y) % 4 ? "i" : "b";
+      face(g, { y: 7, cheeks: "b" });
+      put(g, [[2, 1], [13, 2], [14, 12], [1, 13]], "b"); put(g, [[2, 0], [1, 1], [3, 1], [2, 2]], "i");
+    },
+    pirate(g) {
+      body(g, lemonShape(), { base: "y", hi: "h", lo: "o" });
+      // bandana rouge à pois et cache-œil
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y][x] && g[y][x] !== "k" && y <= 5) g[y][x] = (x + y) % 5 === 0 ? "w" : "e";
+      put(g, [[13, 4], [14, 5], [15, 5], [14, 6]], "e");
+      face(g, { y: 7 });
+      put(g, [[4, 7], [5, 7], [6, 7], [4, 8], [5, 8], [6, 8]], "k");
+      for (let x = 2; x <= 12; x++) if (x < 4 || x > 6) put(g, [[x, 6]], "k");
+    },
+    sorbet(g) {
+      // une coupe de sorbet citron
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (inEllipse(x, y, 7.5, 6, 5.6, 4.6) && y <= 9) g[y][x] = (x < 6 && y < 5) ? "h" : (y > 7 ? "o" : "y");
+        if (y >= 10 && y <= 11 && x >= 2 && x <= 13) g[y][x] = y === 10 ? "s" : "S";
+        if (y >= 12 && y <= 13 && x >= 7 && x <= 8) g[y][x] = "S";
+        if (y === 14 && x >= 4 && x <= 11) g[y][x] = "S";
+      }
+      outline(g);
+      put(g, [[12, 1], [13, 0], [11, 2]], "P");
+      face(g, { y: 4, cheeks: "m" });
+    },
+    casque(g) {
+      // citron DJ avec son casque
+      body(g, lemonShape(6, 5, 9), { base: "y", hi: "h", lo: "o" });
+      for (let x = 3; x <= 12; x++) put(g, [[x, x < 5 || x > 10 ? 3 : 2]], "k");
+      put(g, [[2, 4], [13, 4], [2, 5], [13, 5]], "k");
+      for (let y = 6; y <= 10; y++) put(g, [[0, y], [1, y], [14, y], [15, y]], y === 6 || y === 10 ? "k" : "P");
+      face(g, { y: 8 });
+    },
+    smoking(g) {
+      // sur son 31 : haut-de-forme et nœud papillon
+      body(g, lemonShape(6.2, 4.6, 9.5), { base: "y", hi: "h", lo: "o" });
+      for (let y = 0; y <= 4; y++) for (let x = 5; x <= 10; x++) g[y][x] = y === 3 ? "P" : "k";
+      for (let x = 3; x <= 12; x++) g[5][x] = "k";
+      face(g, { y: 8 });
+      put(g, [[5, 14], [6, 14], [9, 14], [10, 14], [6, 15], [9, 15]], "P"); put(g, [[7, 14], [8, 14]], "k");
+    },
+    cosmique(g) {
+      // citron de l'espace : violet nuit et étoiles
+      body(g, lemonShape(), { base: "v", hi: "V", lo: "u" });
+      put(g, [[4, 5], [11, 10], [8, 4], [12, 6]], "w"); put(g, [[3, 10], [9, 12]], "Q");
+      face(g, { y: 7, ink: "w", cheeks: "p" });
+      put(g, [[0, 1], [15, 2], [14, 14], [1, 14]], "Q");
+    },
+    or(g) {
+      // citron en or massif
+      body(g, lemonShape(), { base: "Q", hi: "w", lo: "o" });
+      face(g, { y: 7, cheeks: "Z" });
+      leaf(g, 9, 2);
+      put(g, [[1, 1], [0, 2], [2, 2], [1, 3], [14, 12], [13, 13], [15, 13], [14, 14]], "h");
+    },
+    licorne(g) {
+      // citron licorne : corne dorée et crinière arc-en-ciel
+      body(g, lemonShape(6.2, 5, 9), { base: "h", hi: "w", lo: "y" });
+      put(g, [[8, 0], [8, 1], [7, 2], [8, 3], [7, 3]], "Q"); put(g, [[7, 1], [8, 2]], "Z");
+      const mane = ["p", "P", "y", "g", "b"];
+      mane.forEach((c, i) => put(g, [[11 + (i % 2), 4 + i], [12 + (i % 2), 4 + i]], c));
+      face(g, { y: 8, cheeks: "p" });
     }
   };
 
@@ -132,7 +202,16 @@
     { id: "caviar", name: "Citron caviar" },
     { id: "bouddha", name: "Main de Bouddha" },
     { id: "rondelle", name: "Rondelle" },
-    { id: "disco", name: "Citron disco" }
+    { id: "disco", name: "Citron disco" },
+    { id: "givre", name: "Citron givré" },
+    { id: "pirate", name: "Citron pirate" },
+    { id: "sorbet", name: "Sorbet citron" },
+    // à débloquer avec les points gagnés au total, partie après partie
+    { id: "casque", name: "Citron DJ", unlock: 300 },
+    { id: "smoking", name: "Sur son 31", unlock: 1000 },
+    { id: "cosmique", name: "Citron cosmique", unlock: 2500 },
+    { id: "or", name: "Citron en or", unlock: 5000 },
+    { id: "licorne", name: "Citron licorne", unlock: 10000 }
   ];
   const cache = {};
   function svg(id) {
@@ -153,5 +232,6 @@
   }
   const valid = id => !!DRAW[id];
   const label = id => (LIST.find(a => a.id === id) || LIST[0]).name;
-  window.LemonAvatars = { list: LIST, svg, valid, label };
+  const unlockAt = id => (LIST.find(a => a.id === id) || {}).unlock || 0;
+  window.LemonAvatars = { list: LIST, svg, valid, label, unlockAt };
 })();

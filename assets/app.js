@@ -686,6 +686,14 @@
     let px = W / 2, prevPx = W / 2, lean = 0, target = null, elapsed = 0, spawn = 0, fever = 0, slowmo = 0, shake = 0, flash = 0, frame = 0, overT = 0;
     let hourIdx = 0, midnight = null, banner = null, page = 0, pageT = 0, maxHour = 0;
     let inv = 0, magnet = 0, maxCombo = 0, cleanHour = true, rivals = [], kingSaid = false, lastFinal = null;
+    // v3 : verre qui grandit, défi du jour, fantôme, trophées
+    let glassLvl = 0, glassProg = 0, playT = 0, tr = { p: "", s: [] }, ghost = null, ghostGeneral = null, ghostDaily = null, ghostBeaten = false;
+    let discos = 0, lastScore = 0, lastMode = "free", dailyTop = [], dailyMine = null, dailyDay = "";
+    const CATCH = [10, 13, 16];
+    const parisDay = () => { try { return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } };
+    const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const hashStr = str => { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+    let rng = Math.random, mode = lsGet("lemonovo-mode") === "daily" ? "daily" : "free", playMode = "free";
     let raf = 0, lastT = 0, visible = false, dragging = false, pending = 0;
     let hof = [], myBest = 0, myRank = 0, connected = false;
     let PLAYER = lsGet("lemonovo-player");
@@ -703,7 +711,7 @@
     const AV = window.LemonAvatars;
     const cleanName = v => String(v || "").replace(/[<>\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
     const playerName = () => cleanName(lsGet("lemonovo-name") || myReg()?.firstName || lsGet("lemonovo-ini")) || "Citron";
-    const playerAvatar = () => { const a = lsGet("lemonovo-avatar"); return AV && AV.valid(a) ? a : "classique"; };
+    const playerAvatar = () => { const a = lsGet("lemonovo-avatar"); return AV && AV.valid(a) && !(AV.unlockAt(a) > +(lsGet("lemonovo-total") || 0)) ? a : "classique"; };
     const iniOf = n => n.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "CIT";
     // nom court pour l'écran de la console (police pixel : sans accents, 5 lettres)
     const shortName = h => (nameOf(h).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ")[0] || "???").slice(0, 5);
@@ -713,8 +721,59 @@
     const nameOf = h => cleanName(h.name || h.initials) || "???";
     const prizeIcon = () => { const s = el("span", { class: "tk", "aria-hidden": "true" }); s.innerHTML = $(".prize-ic").innerHTML; return s; };
     const avEl = (id, cls) => { const s = el("span", { class: "av " + (cls || ""), "aria-hidden": "true" }); s.innerHTML = AV ? AV.svg(id || "classique") : ""; return s; };
-    async function pushScore(sc) {
-      const name = playerName();
+    let pendingTrace = null;
+    /* trophées (perso, gardés sur le téléphone) */
+    const TROPHIES = [
+      ["premier", "Premier zeste", "Attraper ton premier citron"],
+      ["citronnade", "Citronnade", "Remplir un verre de 10 citrons"],
+      ["combo25", "En feu", "Faire un combo de 25"],
+      ["combo50", "Inarrêtable", "Faire un combo de 50"],
+      ["minuit", "Minuit pile", "Tenir jusqu’à minuit"],
+      ["douze", "12 sur 12", "Attraper les 12 citrons de minuit"],
+      ["nuitblanche", "Nuit blanche", "Tenir jusqu’à 3h du matin"],
+      ["or", "Doigts d’or", "Attraper un citron d’or"],
+      ["disco", "Disco fever", "3 boules disco dans une partie"],
+      ["seau", "Seau à champagne", "Faire grandir ton verre jusqu’au seau"],
+      ["parfait", "Sans faute", "Finir une heure sans rien rater"],
+      ["p500", "500 points", "Faire 500 points en une partie"],
+      ["p1000", "Mille citrons", "Faire 1 000 points en une partie"],
+      ["defi", "Défi relevé", "Jouer un défi du jour"],
+      ["fantome", "Chasseur de fantôme", "Battre le fantôme du n°1"],
+      ["habitue", "Habitué·e", "Jouer 20 parties"]
+    ];
+    let got;
+    try { got = new Set(JSON.parse(lsGet("lemonovo-trophies") || "[]")); } catch { got = new Set(); }
+    function trophy(id) {
+      if (got.has(id)) return;
+      const t = TROPHIES.find(x => x[0] === id); if (!t) return;
+      got.add(id); lsSet("lemonovo-trophies", JSON.stringify([...got]));
+      if (st === "play") { say("TROPHEE !", t[1], 90); Snd.play("pass"); }
+      else toast("🏆 Trophée : " + t[1]);
+      renderTrophies(id);
+    }
+    function renderTrophies(fresh) {
+      const box = $("#hof-trophies"); if (!box) return;
+      box.replaceChildren(
+        el("summary", {}, "Mes trophées ", el("b", { text: `${got.size}/${TROPHIES.length}` })),
+        el("ul", { class: "tro-grid" }, TROPHIES.map(([id, name, desc]) => el("li", { class: "tro" + (got.has(id) ? " on" : "") + (id === fresh ? " new" : "") },
+          (() => { const i = el("span", { class: "tro-ic", "aria-hidden": "true" }); i.innerHTML = '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M2 1h8v1h2v3h-1v1h-1v1H9v1H8v1h1v1h1v2H2v-2h1V9h1V8H3V7H2V6H1V5H0V2h2zm0 2H1v1h1zm9 0h-1v1h1z" fill="currentColor"/></svg>'; return i; })(),
+          el("span", { class: "tro-t" }, el("strong", { text: name }), el("small", { text: desc }))))));
+    }
+    /* points au total (débloquent des avatars) */
+    let total = +(lsGet("lemonovo-total") || localBest || 0), games = +(lsGet("lemonovo-games") || 0);
+    const fmt = n => n.toLocaleString("fr-FR");
+    function endOfGame() {
+      games++; lsSet("lemonovo-games", String(games));
+      if (games >= 20) trophy("habitue");
+      if (playMode === "daily" && score > 0) trophy("defi");
+      const before = total; total += score; lsSet("lemonovo-total", String(total));
+      if (AV) AV.list.filter(a => a.unlock && before < a.unlock && total >= a.unlock).forEach(a => setTimeout(() => toast("🍋 Nouveau citron débloqué : " + a.name + " !"), 900));
+      refreshPicker();
+    }
+    const traceStr = () => JSON.stringify({ v: 1, p: tr.p, s: tr.s.join(",") });
+    async function pushScore(sc, trace) {
+      const name = playerName(), base = { p_player: PLAYER, p_name: name, p_avatar: playerAvatar(), p_score: sc, p_token: token || null };
+      if (trace) { try { await rpc("submit_player_score", { ...base, p_trace: trace }); return; } catch {} }
       // p_token relie le score à la réservation de ce téléphone : c'est ce qui permet de remettre l'entrée offerte au gagnant
       try { await rpc("submit_player_score", { p_player: PLAYER, p_name: name, p_avatar: playerAvatar(), p_score: sc, p_token: token || null }); }
       catch { await rpc("submit_score", { p_player: PLAYER, p_initials: iniOf(name), p_score: sc }); } // base pas encore mise à jour
@@ -770,25 +829,32 @@
       st = "play"; score = 0; lives = 3; combo = 0; juice = 0; glasses = 0; items = []; pops = []; splats = []; bits = [];
       px = prevPx = W / 2; target = null; elapsed = 0; spawn = 50; fever = 0; slowmo = 0; shake = 0; flash = 0;
       hourIdx = 0; maxHour = 0; midnight = null; say("20H", "LA SOIREE COMMENCE", 90);
+      playMode = mode; rng = playMode === "daily" ? mulberry(hashStr("lemonovo-" + parisDay())) : Math.random;
+      glassLvl = 0; glassProg = 0; playT = 0; tr = { p: "", s: [] }; discos = 0; ghostBeaten = false;
+      ghost = playMode === "daily" ? ghostDaily : ghostGeneral;
       palIdx = 0; inv = 0; magnet = 0; maxCombo = 0; cleanHour = true; kingSaid = false; lastFinal = null; night(false);
       // les rivaux du Hall of fame, du plus petit au plus grand score : on les dépasse un par un
-      rivals = hof.filter(h => !h.me && h.score > 0).map(h => ({ name: shortName(h), score: h.score })).sort((a, b) => a.score - b.score);
+      rivals = (playMode === "daily" ? dailyTop : hof).filter(h => !h.me && h.score > 0).map(h => ({ name: shortName(h), score: h.score })).sort((a, b) => a.score - b.score);
       $("#hof-form").hidden = true; $("#g-led").classList.add("on");
       Snd.play("start"); buzz(10); kick();
       hooks.start?.();
     }
     function over() {
       st = "over"; overT = 0; $("#g-led").classList.remove("on");
-      const others = hof.filter(h => !h.me);
+      lastScore = score; lastMode = playMode;
+      const others = (playMode === "daily" ? dailyTop : hof).filter(h => !h.me);
       const above = others.filter(h => h.score > score).sort((a, b) => a.score - b.score);
       lastFinal = { place: above.length + 1, unknown: others.length >= 10 && above.length >= 10, next: above[0] ? { name: shortName(above[0]), gap: above[0].score - score + 1 } : null };
       Snd.play("over"); buzz([30, 60, 30]);
       if (score > localBest) { localBest = score; lsSet("lemonovo-best", String(score)); }
+      endOfGame();
+      const trace = traceStr();
+      if (score > 0 && sb && playMode === "daily") rpc("submit_daily", { p_player: PLAYER, p_name: playerName(), p_avatar: playerAvatar(), p_score: score, p_trace: trace }).then(loadDaily).catch(() => {});
       if (score > 0 && sb && score > myBest) {
-        pending = score;
+        pending = score; pendingTrace = trace;
         // le record est enregistré tout de suite, même depuis l'écran de chargement ;
         // la première fois, on propose de mettre son prénom et de choisir son citron
-        pushScore(score).then(loadBoard).catch(() => {});
+        pushScore(score, trace).then(loadBoard).catch(() => {});
         if (!lsGet("lemonovo-name")) openProfile(true);
       }
       renderHof();
@@ -807,6 +873,7 @@
       if (t === "lemon") {
         combo++; maxCombo = Math.max(maxCombo, combo);
         if (it.rain && midnight) midnight.caught++;
+        trophy("premier"); if (combo >= 25) trophy("combo25"); if (combo >= 50) trophy("combo50");
         const mult = Math.min(4, 1 + Math.floor(combo / 5)) * (fever > 0 ? 2 : 1);
         score += mult; juice++; pop(it.x, GY - 10, "+" + mult, mult >= 4 ? K.P : null); Snd.play("catch"); splash(px, GY, 5);
         if (combo > 0 && combo % 15 === 0) say("COMBO " + combo, "CITRON EN FEU", 70);
@@ -814,10 +881,16 @@
         if (juice >= 10) {
           juice = 0; glasses++; const b = 10 * (fever > 0 ? 2 : 1); score += b;
           pop(px, GY - 26, "SANTE +" + b); Snd.play("cheers"); flash = 8; buzz([10, 30, 10]);
-          pageBurst(26, "drop", .9);
+          pageBurst(26, "drop", .9); trophy("citronnade");
+          // le verre grandit toutes les 2 citronnades : coupe → pinte → seau à champagne
+          if (++glassProg >= 2 && glassLvl < 2) {
+            glassLvl++; glassProg = 0;
+            say(glassLvl === 1 ? "PINTE !" : "SEAU A CHAMPAGNE !", "VERRE PLUS LARGE", 80); pageBurst(40, "glitter", 1);
+            if (glassLvl === 2) trophy("seau");
+          }
         }
       } else if (t === "disco") {
-        fever = 6; score += 5; say("DISCO", "POINTS x2", 70); Snd.play("disco"); flash = 12; buzz([15, 25, 15]);
+        fever = 6; score += 5; say("DISCO", "POINTS x2", 70); if (++discos >= 3) trophy("disco"); Snd.play("disco"); flash = 12; buzz([15, 25, 15]);
         pageBurst(40, "party", 1.1);
       } else if (t === "ice") {
         slowmo = 5; score += 2; say("FRAIS !", "TOUT RALENTIT", 70); Snd.play("ice"); splash(px, GY, 8, K.c);
@@ -829,7 +902,7 @@
         combo++; maxCombo = Math.max(maxCombo, combo); juice++; hooks.lemon?.();
         const b = 25 * (fever > 0 ? 2 : 1); score += b; pop(px, GY - 14, "OR +" + b);
         say("CITRON D'OR", "+" + b + " POINTS", 60); Snd.play("gold"); flash = 10; buzz([10, 20, 10, 20]);
-        pageBurst(36, "glitter", 1.1);
+        pageBurst(36, "glitter", 1.1); trophy("or");
       } else if (t === "shaker") {
         magnet = 6; score += 3; say("SHAKER !", "LES CITRONS VIENNENT", 70); Snd.play("magnet"); buzz([8, 16, 8]);
       } else if (t === "star") {
@@ -838,8 +911,12 @@
       } else if (inv > 0) {
         score += 3; pop(it.x, GY - 10, "CRAC +3"); Snd.play("crack"); splash(px, GY, 6, K.b);
       } else {
+        // un pépin casse le verre : il redescend d'une taille
+        if (glassLvl > 0) { glassLvl--; glassProg = 0; pop(px, GY - 22, "VERRE CASSE", K.P); }
         Snd.play("hurt"); loseLife(it.x, "PEPIN !");
       }
+      if (score >= 500) trophy("p500"); if (score >= 1000) trophy("p1000");
+      if (ghost && !ghostBeaten && score > ghost.score) { ghostBeaten = true; trophy("fantome"); say("FANTOME BATTU !", ghost.name, 90); }
       // on dépasse les joueurs du Hall of fame un par un
       while (rivals.length && score > rivals[0].score) {
         const r = rivals.shift();
@@ -848,34 +925,40 @@
       }
     }
     function spawnItem(level, forceLemon) {
-      const r = Math.random(), seedP = Math.min(.36, .11 + level * .03);
+      // 8 tirages par objet, toujours dans le même ordre : le défi du jour est identique pour tous
+      const R = [rng(), rng(), rng(), rng(), rng(), rng(), rng(), rng()];
+      const r = R[0], seedP = Math.min(.36, .11 + level * .03);
       let type = "lemon";
       if (!forceLemon) {
-        const table = [["disco", .04, 1], ["ice", .03, 2], ["bottle", lives < 3 ? .03 : .015, 2], ["gold", .018, 1], ["shaker", .02, 3], ["star", .013, 3]];
+        const table = [["disco", .04, 1], ["ice", .03, 2], ["bottle", playMode === "daily" ? .02 : lives < 3 ? .03 : .015, 2], ["gold", .018, 1], ["shaker", .02, 3], ["star", .013, 3]];
         let acc = 0;
         for (const [k, pr, min] of table) { if (level < min) continue; acc += pr; if (r < acc) { type = k; break; } }
         if (type === "lemon" && r < acc + seedP) type = "seed";
       }
       // minuit : les 12 citrons suivent un zigzag, rattrapables avec du doigté
-      const x = forceLemon && midnight ? clamp(W / 2 + Math.sin(midnight.left * 1.15 + midnight.seed) * 58, 12, W - 12) : 12 + Math.random() * (W - 24);
-      const it = { type, x, bx: x, y: 8, rain: !!forceLemon, vy: forceLemon ? 1.05 : .5 + level * .09 + Math.random() * .3, amp: 0, ph: Math.random() * 6 };
-      if (type === "lemon" && level >= 3 && !forceLemon && Math.random() < .3) it.amp = 10 + Math.random() * 10;
+      const x = forceLemon && midnight ? clamp(W / 2 + Math.sin(midnight.left * 1.15 + midnight.seed) * 58, 12, W - 12) : 12 + R[1] * (W - 24);
+      const it = { type, x, bx: x, y: 8, rain: !!forceLemon, vy: forceLemon ? 1.05 : .5 + level * .09 + R[2] * .3, amp: 0, ph: R[3] * 6 };
+      if (type === "lemon" && level >= 3 && !forceLemon && R[4] < .3) it.amp = 10 + R[5] * 10;
       items.push(it);
-      if (type === "seed" && level >= 4 && Math.random() < .35) items.push({ ...it, bx: clamp(x + (Math.random() < .5 ? -22 : 22), 12, W - 12), x: 0, y: -8 });
+      if (type === "seed" && level >= 4 && R[6] < .35) items.push({ ...it, bx: clamp(x + (R[7] < .5 ? -22 : 22), 12, W - 12), x: 0, y: -8 });
     }
     function update(dt) {
       const speed = slowmo > 0 ? .55 : 1;
-      elapsed += dt / 60;
+      elapsed += dt / 60; playT += dt / 60;
+      // trace pour le fantôme : position du verre 2 fois par seconde, score chaque seconde
+      while (tr.p.length < Math.floor(playT * 2) && tr.p.length < 2400) tr.p += String.fromCharCode(40 + Math.round(clamp(px, 0, W) / 2));
+      while (tr.s.length < Math.floor(playT) && tr.s.length < 1200) tr.s.push(score);
       // in-game clock: 20H → 00H, then the night goes on
       const hNow = Math.floor(elapsed / HOUR_LEN);
       if (hNow > hourIdx && !midnight) {
         // heure parfaite : aucun citron raté, aucun pépin
         const perfect = cleanHour ? 10 * (hourIdx + 1) : 0; cleanHour = true;
-        if (perfect) { score += perfect; pageBurst(20, "glitter", .8); }
+        if (perfect) { score += perfect; pageBurst(20, "glitter", .8); trophy("parfait"); }
         hourIdx = hNow; maxHour = Math.max(maxHour, hourIdx);
-        if (hourIdx === 4) { midnight = { left: 12, t: -40, phase: "rain", caught: 0, seed: Math.random() * 6 }; say("MINUIT", "VIES INFINIES !", 120); Snd.play("bell"); }
+        if (hourIdx === 4) { midnight = { left: 12, t: -40, phase: "rain", caught: 0, seed: rng() * 6 }; say("MINUIT", "VIES INFINIES !", 120); Snd.play("bell"); }
         else { say(hourLabel(hourIdx), perfect ? "HEURE PARFAITE +" + perfect : hourIdx > 4 ? (hourIdx === 5 ? "AFTER : NUIT BLANCHE" : "LA NUIT CONTINUE") : "ENCORE PLUS VITE", 70); Snd.play("hour"); }
         if (hourIdx >= 5) night(true);
+        if (hourIdx === 4) trophy("minuit"); if (hourIdx >= 7) trophy("nuitblanche");
       }
       const level = 1 + hourIdx;
       palIdx = isNight ? 5 : Math.min(4, hourIdx);
@@ -892,6 +975,7 @@
           if (midnight.left > 0 && midnight.t > 24) { midnight.t = 0; midnight.left--; spawnItem(level, true); }
           if (midnight.left === 0 && !items.length) {
             const perfect = midnight.caught === 12, b = perfect ? 75 : 25 + midnight.caught * 2;
+            if (perfect) trophy("douze");
             midnight.phase = "fw"; midnight.t = 0; score += b;
             say(perfect ? "12 SUR 12 !" : "BONNE ANNEE", (perfect ? "PARFAIT +" : midnight.caught + "/12 · +") + b, 150);
             flash = 14; pageBurst(perfect ? 140 : 90, "party", 1.6, W / 2, 40); buzz([20, 40, 20, 40, 60]); night(true);
@@ -902,7 +986,7 @@
         }
       } else {
         spawn -= dt * speed;
-        if (spawn <= 0) { spawn = Math.max(14, 52 - level * 5) * (.7 + Math.random() * .6); spawnItem(level); }
+        if (spawn <= 0) { spawn = Math.max(14, 52 - level * 5) * (.7 + rng() * .6); spawnItem(level); }
       }
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i], s = it.type === "disco" ? S_.disco : S_[it.type];
@@ -911,7 +995,7 @@
         if (magnet > 0 && (it.type === "lemon" || it.type === "gold") && it.y > 24) it.bx += clamp(px - it.bx, -1.4 * dt, 1.4 * dt);
         it.x = it.amp ? clamp(it.bx + Math.sin(it.y / 14 + it.ph) * it.amp, 8, W - 8) : it.bx;
         const bottom = it.y + s.height;
-        if (bottom >= GY - 1 && prevBottom <= GY + 6 && Math.abs(it.x - px) <= 10) { items.splice(i, 1); caught(it); if (st !== "play") return; continue; }
+        if (bottom >= GY - 1 && prevBottom <= GY + 6 && Math.abs(it.x - px) <= CATCH[glassLvl]) { items.splice(i, 1); caught(it); if (st !== "play") return; continue; }
         if (it.y > H - 6) {
           items.splice(i, 1);
           if (it.type === "lemon") { splats.push({ x: it.x, t: 0 }); Snd.play("miss"); if (loseLife(it.x, "SPLASH")) return; }
@@ -976,22 +1060,66 @@
         if (POWER[it.type] && frame % 12 < 6) { g.fillStyle = C.ink; const sx = Math.round(it.x) + 6, sy = Math.round(it.y) - 2; g.fillRect(sx, sy, 1, 3); g.fillRect(sx - 1, sy + 1, 3, 1); }
       }
     }
-    function drawGlass() {
-      const cx = Math.round(px), top = GY, fillRows = Math.round(juice / 10 * 7);
+    function drawCoupe(cx, top, fillRows, ghostMode) {
       for (let r = 0; r < 9; r++) {
-        const hw = 9 - r, y = top + r, off = Math.round(-lean * (1 - r / 8));
+        const hw = 9 - r, y = top + r, off = ghostMode ? 0 : Math.round(-lean * (1 - r / 8));
         g.fillStyle = C.ink;
         if (r === 0) { g.fillRect(cx - hw + off, y, hw * 2, 1); continue; }
         g.fillRect(cx - hw + off, y, 1, 1); g.fillRect(cx + hw - 1 + off, y, 1, 1);
-        if (hw * 2 - 2 > 0) { g.fillStyle = (8 - r) < fillRows ? (fever > 0 ? PARTY[(r + Math.floor(frame / 4)) % 4] : r % 3 === 0 ? K.Y : K.y) : (slowmo > 0 && r < 3 ? K.c : C.li); g.fillRect(cx - hw + 1 + off, y, hw * 2 - 2, 1); }
+        if (!ghostMode && hw * 2 - 2 > 0) { g.fillStyle = (8 - r) < fillRows ? juiceColor(r) : (slowmo > 0 && r < 3 ? K.c : C.li); g.fillRect(cx - hw + 1 + off, y, hw * 2 - 2, 1); }
       }
       g.fillStyle = C.ink; g.fillRect(cx - 1, top + 9, 2, 5); g.fillRect(cx - 5, top + 14, 10, 2);
+    }
+    const juiceColor = r => fever > 0 ? PARTY[(r + Math.floor(frame / 4)) % 4] : r % 3 === 0 ? K.Y : K.y;
+    // pinte : un grand verre droit, avec de la mousse quand il est presque plein
+    function drawPinte(cx, top) {
+      const rows = 16, fill = Math.round(juice / 10 * (rows - 3));
+      for (let r = 0; r < rows; r++) {
+        const hw = r < 3 ? 12 : 11 - Math.floor((r - 3) / 6), y = top + r, off = Math.round(-lean * (1 - r / rows));
+        g.fillStyle = C.ink;
+        if (r === 0 || r === rows - 1) { g.fillRect(cx - hw + off, y, hw * 2, r === rows - 1 ? 2 : 1); continue; }
+        g.fillRect(cx - hw + off, y, 1, 1); g.fillRect(cx + hw - 1 + off, y, 1, 1);
+        const lvl = rows - 2 - r;
+        g.fillStyle = lvl < fill ? (lvl === fill - 1 && fill > 2 ? "#ffffff" : juiceColor(r)) : (slowmo > 0 && r < 4 ? K.c : C.li);
+        g.fillRect(cx - hw + 1 + off, y, hw * 2 - 2, 1);
+      }
+    }
+    // seau à champagne : seau argenté, glaçons et bouteille qui dépasse
+    function drawSeau(cx, top) {
+      const off = Math.round(-lean * .6);
+      g.fillStyle = K.V; g.fillRect(cx + 4 + off, top - 9, 3, 9); g.fillStyle = K.G; g.fillRect(cx + 4 + off, top - 11, 3, 3);
+      for (let r = 0; r < 14; r++) {
+        const hw = 16 - Math.floor(r / 4), y = top + r, o2 = Math.round(-lean * (1 - r / 14));
+        g.fillStyle = C.ink;
+        if (r === 0 || r === 13) { g.fillRect(cx - hw + o2, y, hw * 2, 1); continue; }
+        g.fillRect(cx - hw + o2, y, 1, 1); g.fillRect(cx + hw - 1 + o2, y, 1, 1);
+        const lvl = 12 - r, fill = Math.round(juice / 10 * 11);
+        g.fillStyle = r <= 2 ? (r === 1 && (cx + o2) % 2 ? K.i : K.c) : lvl < fill ? juiceColor(r) : (r % 4 === 0 ? K.S : K.s);
+        g.fillRect(cx - hw + 1 + o2, y, hw * 2 - 2, 1);
+      }
+      g.fillStyle = C.ink; g.fillRect(cx - 17, top + 3, 2, 3); g.fillRect(cx + 15, top + 3, 2, 3);
+    }
+    function drawGhost() {
+      if (!ghost || st !== "play") return;
+      const i = Math.floor(playT * 2);
+      if (i >= ghost.p.length) return;
+      const gx = (ghost.p.charCodeAt(i) - 40) * 2;
+      g.save(); g.globalAlpha = .28; drawCoupe(gx, GY, 0, true); g.restore();
+      g.globalAlpha = .5; tiny(ghost.name, gx, GY - 8, C.ink); g.globalAlpha = 1;
+    }
+    const ghostScore = () => { if (!ghost) return 0; const i = Math.floor(playT); return i < ghost.s.length ? ghost.s[i] : ghost.score; };
+    function drawGlass() {
+      const cx = Math.round(px), top = GY, fillRows = Math.round(juice / 10 * 7);
+      if (glassLvl === 0) drawCoupe(cx, top, fillRows);
+      else if (glassLvl === 1) drawPinte(cx, top);
+      else drawSeau(cx, top);
       if (combo >= 15) for (let i = 0; i < 3; i++) { const fx = cx - 4 + i * 4 + Math.round(Math.sin(frame / 5 + i) * 1.5), fh = 2 + ((frame + i * 5) % 9 < 5 ? 2 : 0); g.fillStyle = K.O; g.fillRect(fx, top - fh - 1, 2, fh); g.fillStyle = K.y; g.fillRect(fx, top - 2, 2, 1); }
       // paillettes autour du verre (invincible) et ondes de l'aimant
       if (inv > 0 && (inv > 2 || frame % 10 < 6)) for (let i = 0; i < 4; i++) { const a = frame / 9 + i * 1.57; g.fillStyle = PARTY[(i + (frame >> 3)) % 4]; g.fillRect(Math.round(cx + Math.cos(a) * 13), Math.round(top + 5 + Math.sin(a) * 9), 1, 1); }
       if (magnet > 0 && frame % 20 < 10) { g.fillStyle = K.p; g.fillRect(cx - 12, top - 6, 2, 1); g.fillRect(cx + 11, top - 6, 2, 1); g.fillRect(cx - 15, top - 10, 2, 1); g.fillRect(cx + 14, top - 10, 2, 1); }
-      g.drawImage(SLICE, cx + 5 + Math.round(-lean), top - 4);
-      if (juice > 5 && frame % 30 < 15) { g.fillStyle = C.li; g.fillRect(cx - 2, top + 3, 1, 1); g.fillRect(cx + 1, top + 5, 1, 1); }
+      if (glassLvl === 0) g.drawImage(SLICE, cx + 5 + Math.round(-lean), top - 4);
+      else if (glassLvl === 1) g.drawImage(SLICE, cx + 9 + Math.round(-lean), top - 4);
+      if (glassLvl === 0 && juice > 5 && frame % 30 < 15) { g.fillStyle = C.li; g.fillRect(cx - 2, top + 3, 1, 1); g.fillRect(cx + 1, top + 5, 1, 1); }
     }
     function drawBits(dt) {
       for (let i = bits.length - 1; i >= 0; i--) {
@@ -1016,6 +1144,7 @@
       // ligne du bas : bonus en cours, sinon le prochain joueur à dépasser
       const status = inv > 0 ? "INVINCIBLE" : magnet > 0 ? "AIMANT" : slowmo > 0 ? "FRAIS" : midnight && midnight.phase === "rain" ? midnight.caught + "/12" : null;
       if (status) { if (frame % 20 < 14) tiny(status, W / 2, H - 6, C.mid); }
+      else if (ghost) { const d = score - ghostScore(); tiny(ghost.name + " " + (d >= 0 ? "+" : "") + d, W / 2, H - 6, d >= 0 ? K.V : K.P); }
       else if (rivals.length) tiny("> " + rivals[0].name + " " + rivals[0].score, W / 2, H - 6, C.mid);
       g.drawImage(GLASSI, W - 18, H - 6); tiny(String(glasses), W - 3, H - 6, C.ink, "right");
       for (const s of splats) {
@@ -1047,7 +1176,8 @@
         const bob = Math.round(Math.sin(frame / 14) * 2);
         g.drawImage(S_.lemon, W / 2 - 13, 68 + bob, 26, 16);
         if (frame % 50 < 32) text("A : JOUER", W / 2, 92);
-        text("MAJ 2.0", W / 2, 101, 8, "center", C.mid);
+        if (mode === "daily") { if (frame % 40 < 30) tiny("DEFI DU JOUR · " + parisDay().slice(8, 10) + "/" + parisDay().slice(5, 7), W / 2, 103, C.ink); }
+        else tiny("MAJ 3.0 · PARTIE LIBRE", W / 2, 103, C.mid);
       } else if (page === 2) {
         box(8, 8, W - 16, 110);
         text("NOUVEAU !", W / 2, 15);
@@ -1073,7 +1203,7 @@
       box(10, 22, W - 20, 104);
       if (frame % 40 < 28) text("GAME OVER", W / 2, 29);
       text("SCORE " + String(score).padStart(5, "0"), W / 2, 43);
-      text("JUSQU'A " + hourLabel(maxHour), W / 2, 55, 8, "center", C.mid);
+      text(lastMode === "daily" ? "DEFI DU JOUR" : "JUSQU'A " + hourLabel(maxHour), W / 2, 55, 8, "center", C.mid);
       if (score > 0 && score >= best()) text("RECORD !", W / 2, 67, 8, "center", frame % 20 < 10 ? C.ink : C.mid);
       else text("COMBO MAX " + maxCombo, W / 2, 67, 8, "center", C.mid);
       // place au classement, et l'écart avec le joueur juste devant
@@ -1091,7 +1221,7 @@
       tickPalette(dt);
       g.globalAlpha = .62; g.fillStyle = flash > 0 && flash % 4 < 2 ? (fever > 0 ? PARTY[(frame >> 1) % 4] : C.li) : C.bg; g.fillRect(-6, 0, W + 12, H); g.globalAlpha = 1;
       if (st === "title") drawTitle();
-      else { drawAmbience(); drawGarland(); drawItems(); drawGlass(); drawBits(dt); drawHud(); if (st === "over") drawOver(); }
+      else { drawAmbience(); drawGarland(); drawItems(); drawGhost(); drawGlass(); drawBits(dt); drawHud(); if (st === "over") drawOver(); }
       g.restore();
     }
     function loop(t) {
@@ -1141,18 +1271,66 @@
     });
 
     /* hall of fame */
+    let hofTab = "all", showAll = false;
+    function renderMe() {
+      const me = $("#hof-me"); me.replaceChildren();
+      const b = best(), day = hofTab === "day";
+      const rec = day ? (dailyMine?.score || 0) : b, rk = day ? (dailyMine?.rank || 0) : myRank;
+      me.append(el("div", { class: "me-card" },
+        avEl(playerAvatar(), "me-av"),
+        el("span", { class: "me-txt" },
+          el("strong", { text: playerName() }),
+          el("span", {}, rec > 0 ? [day ? "Ton défi " : "Ton record ", el("b", { text: String(rec).padStart(5, "0") }), rk > 0 ? ` · ${rk}${rk === 1 ? "er" : "e"}` : ""] : (day ? "Pas encore joué aujourd’hui" : "Pas encore de record"))),
+        el("button", { class: "btn small ghost", type: "button", onclick: () => openProfile(false) }, "Modifier")));
+      // défier un ami : partage du score (WhatsApp, SMS…)
+      const sc = lastScore || b;
+      if (sc > 0) me.append(el("button", { class: "btn small share-btn" + (lastScore ? " fresh" : ""), type: "button", onclick: () => shareScore(sc) }, lastScore ? `Défier un ami avec mes ${sc} pts` : "Défier un ami"));
+    }
+    async function shareScore(sc) {
+      const url = location.origin + location.pathname + "#arcade";
+      const daily = lastScore && lastMode === "daily";
+      const text = daily ? `J’ai fait ${sc} pts au défi du jour de Citron pressé 🍋 Même partie pour tout le monde : bats-moi !`
+        : `J’ai fait ${sc} pts à Citron pressé 🍋${myRank > 0 ? ` (${myRank}${myRank === 1 ? "er" : "e"} du Hall of fame)` : ""}. Bats-moi si tu peux !`;
+      if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+      window.open("https://wa.me/?text=" + encodeURIComponent(text + " " + url), "_blank", "noopener");
+    }
+    document.querySelectorAll(".hof-tab").forEach(b => b.addEventListener("click", () => { hofTab = b.dataset.tab; showAll = false; renderHof(); if (hofTab === "day") loadDaily(); }));
+    $("#hof-more").addEventListener("click", () => { showAll = !showAll; renderHof(); });
+    function hofRow(h, rank) {
+      return el("li", { class: h.me ? "me" : "" },
+        el("span", { class: "rk", text: String(rank).padStart(2, "0") }),
+        avEl(h.avatar),
+        el("span", { class: "in", text: nameOf(h) }),
+        el("span", { class: "sc", text: String(h.score).padStart(5, "0") }));
+    }
+    function renderList(list, from, mineRank, mineScore) {
+      const ol = $("#hof-list"), limit = showAll ? list.length : 10;
+      list.slice(from, limit).forEach((h, i) => ol.append(hofRow(h, from + i + 1)));
+      // toi, même au-delà des 10 premiers
+      const meIdx = list.findIndex(h => h.me);
+      if (!showAll && meIdx >= limit) { ol.append(el("li", { class: "hof-gap", text: "···" })); ol.append(hofRow(list[meIdx], meIdx + 1)); }
+      else if (!showAll && meIdx < 0 && mineRank > limit && mineScore > 0) { ol.append(el("li", { class: "hof-gap", text: "···" })); ol.append(hofRow({ me: true, name: playerName(), avatar: playerAvatar(), score: mineScore }, mineRank)); }
+      const more = $("#hof-more");
+      more.hidden = list.length <= 10;
+      more.textContent = showAll ? "Réduire le classement" : `Voir tout le classement (${list.length})`;
+    }
     function renderHof() {
       const ol = $("#hof-list"); ol.replaceChildren();
+      document.querySelectorAll(".hof-tab").forEach(b => { const on = b.dataset.tab === hofTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+      $("#hof-day").hidden = hofTab !== "day";
+      if (hofTab === "day") {
+        $("#hof-day").textContent = `Défi du ${parisDay().slice(8, 10)}/${parisDay().slice(5, 7)} : la même partie pour tout le monde. Nouveau défi chaque jour à minuit.`;
+        $("#hof-champ").replaceChildren(); $("#hof-sub").hidden = true;
+        if (!dailyTop.length) ol.append(el("li", { class: "hof-empty", text: "Personne n’a encore relevé le défi du jour. À toi !" }));
+        else renderList(dailyTop, 0, dailyMine?.rank || 0, dailyMine?.score || 0);
+        if (!dailyTop.length) $("#hof-more").hidden = true;
+        renderMe(); return;
+      }
       if (!connected) { ol.append(el("li", { class: "hof-empty", text: "Chargement…" })); }
       else if (!sb) { ol.append(el("li", { class: "hof-empty", text: "Le Hall of fame ouvre très bientôt. Tu peux déjà t’entraîner." })); }
       else if (!hof.length) { ol.append(el("li", { class: "hof-empty", text: "Personne n’a encore pressé de citron. Le trône est libre." })); }
-      else hof.slice(1, 10).forEach((h, i) => {
-        ol.append(el("li", { class: h.me ? "me" : "" },
-          el("span", { class: "rk", text: String(i + 2).padStart(2, "0") }),
-          avEl(h.avatar),
-          el("span", { class: "in", text: nameOf(h) }),
-          el("span", { class: "sc", text: String(h.score).padStart(5, "0") })));
-      });
+      else renderList(hof, 1, myRank, myBest);
+      if (!hof.length) $("#hof-more").hidden = true;
       // le n°1 a sa propre carte de champion, au-dessus des challengers
       const champBox = $("#hof-champ"); champBox.replaceChildren();
       const champ = connected && sb ? hof[0] : null;
@@ -1168,26 +1346,31 @@
           el("span", { class: "champ-prize" }, prizeIcon(), champ.me ? "Ton entrée est offerte… tiens bon !" : "Entrée offerte au n°1"),
           champ.me ? el("span", { class: "champ-me", text: "C’est toi !" }) : (hof[1] ? el("span", { class: "champ-gap", text: `${champ.score - hof[1].score} pts d’avance` }) : null)));
       }
-      const me = $("#hof-me"); me.replaceChildren();
-      const b = best();
-      me.append(el("div", { class: "me-card" },
-        avEl(playerAvatar(), "me-av"),
-        el("span", { class: "me-txt" },
-          el("strong", { text: playerName() }),
-          el("span", {}, b > 0 ? ["Ton record ", el("b", { text: String(b).padStart(5, "0") }), myRank > 0 ? ` · ${myRank}${myRank === 1 ? "er" : "e"}` : ""] : "Pas encore de record")),
-        el("button", { class: "btn small ghost", type: "button", onclick: () => openProfile(false) }, "Modifier")));
-      const top = hof[0];
+      renderMe();
+      const top = hof[0], b = best();
       $("#gate-record").textContent = top ? `Record à battre : ${nameOf(top)} · ${top.score} pts` : (b > 0 ? `Ton record : ${b} pts` : "");
     }
     // choix du prénom et du citron
     let pick = "classique";
     const avBox = $("#hof-av");
+    const locked = id => AV && AV.unlockAt(id) > total;
     if (AV) AV.list.forEach(a => {
       const btn = el("button", { type: "button", class: "av-opt", role: "radio", "aria-checked": "false", "aria-label": a.name, title: a.name, "data-av": a.id });
       btn.innerHTML = AV.svg(a.id);
-      btn.addEventListener("click", () => { choose(a.id); Snd.play("catch"); buzz(8); const r = btn.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 14, kind: "zest", power: .55 }); });
+      if (a.unlock) btn.append(el("span", { class: "av-lock", text: fmt(a.unlock) }));
+      btn.addEventListener("click", () => {
+        if (locked(a.id)) { toast(`${a.name} : débloqué à ${fmt(a.unlock)} points au total. Tu en as ${fmt(total)}.`); buzz(20); return; }
+        choose(a.id); Snd.play("catch"); buzz(8); const r = btn.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 14, kind: "zest", power: .55 });
+      });
       avBox.append(btn);
     });
+    function refreshPicker() {
+      avBox.querySelectorAll(".av-opt").forEach(b => b.classList.toggle("locked", locked(b.dataset.av)));
+      const next = AV && AV.list.find(a => a.unlock && a.unlock > total);
+      const info = $("#hof-total");
+      if (info) info.textContent = `Points au total : ${fmt(total)}` + (next ? ` · prochain citron à ${fmt(next.unlock)}` : " · tous les citrons débloqués !");
+    }
+    refreshPicker();
     avBox.addEventListener("keydown", e => {
       if (!AV || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
       e.preventDefault();
@@ -1227,6 +1410,26 @@
         myBest = b?.mine?.score || 0; myRank = b?.mine?.rank || 0;
       } catch {}
       renderHof();
+      loadGhost(false);
+    }
+    const parseGhost = (gh, isMe) => {
+      if (!gh || !gh.trace) return null;
+      try { const t = JSON.parse(gh.trace); return { name: isMe ? "TOI" : shortName(gh), p: t.p || "", s: String(t.s || "").split(",").filter(Boolean).map(Number), score: gh.score }; } catch { return null; }
+    };
+    async function loadGhost(daily) {
+      try {
+        const gh = await rpc("ghost", { p_daily: daily });
+        if (daily) ghostDaily = parseGhost(gh, dailyTop[0]?.me); else ghostGeneral = parseGhost(gh, hof[0]?.me);
+      } catch {}
+    }
+    async function loadDaily() {
+      if (!sb) return;
+      try {
+        const b = await rpc("daily_board", { p_player: PLAYER });
+        dailyTop = (b?.top || []).filter(h => typeof h.score === "number"); dailyMine = b?.mine || null; dailyDay = b?.day || "";
+      } catch {}
+      if (hofTab === "day") renderHof();
+      loadGhost(true);
     }
     // les records faits avant la correction sont restés sur le téléphone du joueur : on les envoie au classement
     let synced = false;
@@ -1240,9 +1443,20 @@
       if (!sb) return renderHof();
       // on attend un instant que la réservation soit chargée, pour reprendre les initiales du prénom
       loadBoard().then(() => setTimeout(syncLocalBest, 1500));
-      setInterval(() => { if (!document.hidden) loadBoard(); }, 30000);
+      loadDaily();
+      setInterval(() => { if (!document.hidden && st !== "play") { loadBoard(); loadDaily(); } }, 30000);
     }
-    renderHof();
+    renderHof(); renderTrophies();
+    // bouton de mode : partie libre ou défi du jour
+    const modeBtn = $("#g-mode");
+    const modeLabel = () => { modeBtn.textContent = mode === "daily" ? "★ Défi du jour" : "Partie libre"; modeBtn.classList.toggle("on", mode === "daily"); };
+    modeLabel();
+    modeBtn.addEventListener("click", () => {
+      if (st === "play") return;
+      mode = mode === "daily" ? "free" : "daily"; lsSet("lemonovo-mode", mode); modeLabel(); Snd.play("catch"); buzz(8);
+      if (mode === "daily") { hofTab = "day"; renderHof(); loadDaily(); toast("Défi du jour : la même partie pour tout le monde, classement à part"); }
+      else { hofTab = "all"; renderHof(); }
+    });
     return { connect, hooks, say: (t, s, d) => { say(t, s, d); Snd.play("loaded"); }, playing: () => st === "play" };
   })();
 
