@@ -743,7 +743,7 @@
       ["p500", "500 points", "Faire 500 points en une partie"],
       ["p1000", "Mille citrons", "Faire 1 000 points en une partie"],
       ["defi", "Défi relevé", "Jouer un défi du jour"],
-      ["fantome", "Chasseur de fantôme", "Battre le fantôme du n°1"],
+      ["fantome", "Détrôneur", "Battre le score du n°1"],
       ["habitue", "Habitué·e", "Jouer 20 parties"]
     ];
     let got;
@@ -925,7 +925,7 @@
         Snd.play("hurt"); loseLife(it.x, "PEPIN !");
       }
       if (score >= 500) trophy("p500"); if (score >= 1000) trophy("p1000");
-      if (ghost && !ghostBeaten && score > ghost.score) { ghostBeaten = true; trophy("fantome"); say("FANTOME BATTU !", ghost.me ? "NOUVEAU RECORD" : ghost.name, 90); }
+      if (ghost && !ghostBeaten && score > ghost.score) { ghostBeaten = true; trophy("fantome"); if (!ghost.me) say("LE 1ER EST BATTU !", ghost.name, 90); }
       // on dépasse les joueurs du Hall of fame un par un
       while (rivals.length && score > rivals[0].score) {
         const r = rivals.shift();
@@ -1160,7 +1160,6 @@
       // ligne du bas : bonus en cours, sinon le prochain joueur à dépasser
       const status = inv > 0 ? "INVINCIBLE" : magnet > 0 ? "AIMANT" : slowmo > 0 ? "FRAIS" : midnight && midnight.phase === "rain" ? midnight.caught + "/12" : null;
       if (status) { if (frame % 20 < 14) tiny(status, W / 2, H - 6, C.mid); }
-      else if (ghost) { const d = score - ghostScore(); tiny((ghost.me ? "TON FANTOME" : "FANTOME DE " + ghost.name) + " : " + (d >= 0 ? "+" : "") + d, W / 2, H - 6, d >= 0 ? K.V : K.P); }
       else if (rivals.length) tiny("> " + rivals[0].name + " " + rivals[0].score, W / 2, H - 6, C.mid);
       g.drawImage(GLASSI, W - 18, H - 6); tiny(String(glasses), W - 3, H - 6, C.ink, "right");
       for (const s of splats) {
@@ -1238,7 +1237,7 @@
       tickPalette(dt);
       g.globalAlpha = .62; g.fillStyle = flash > 0 && flash % 4 < 2 ? (fever > 0 ? PARTY[(frame >> 1) % 4] : C.li) : C.bg; g.fillRect(-6, 0, W + 12, H); g.globalAlpha = 1;
       if (st === "title") drawTitle();
-      else { drawAmbience(); drawGarland(); drawItems(); drawGhost(); drawGlass(); drawBits(dt); drawHud(); if (st === "over") drawOver(); }
+      else { drawAmbience(); drawGarland(); drawItems(); drawGlass(); drawBits(dt); drawHud(); if (st === "over") drawOver(); }
       g.restore();
     }
     function loop(t) {
