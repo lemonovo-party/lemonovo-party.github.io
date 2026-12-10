@@ -1,4 +1,4 @@
-/* Avatars du Hall of fame : neuf citrons en pixel art, dessinés en SVG.
+/* Avatars du Hall of fame : des citrons en pixel art, dessinés en SVG.
    Partagé par le site invités et l’espace pro.  LemonAvatars.svg("vert") → "<svg …>" */
 (() => {
   "use strict";
@@ -14,7 +14,8 @@
     i: "#e8fbff", b: "#9fdcf2",                           // givre
     e: "#e0413c", E: "#a52a26",                           // rouge (pirate)
     v: "#3b2d6b", V: "#6a54b8", u: "#241a45",             // cosmique
-    Q: "#ffd23a", Z: "#e8930f"                            // or
+    Q: "#ffd23a", Z: "#e8930f",                           // or
+    z: "#a8c47a", Y: "#5f7a3a", x: "#cfe3a6"              // zombie
   };
 
   const blank = () => Array.from({ length: N }, () => Array(N).fill(""));
@@ -190,6 +191,71 @@
       const mane = ["p", "P", "y", "g", "b"];
       mane.forEach((c, i) => put(g, [[11 + (i % 2), 4 + i], [12 + (i % 2), 4 + i]], c));
       face(g, { y: 8, cheeks: "p" });
+    },
+    fete(g) {
+      // citron fêtard : chapeau pointu, pompon et confettis
+      body(g, lemonShape(6.2, 4.8, 9.6), { base: "y", hi: "h", lo: "o" });
+      for (let y = 1; y <= 4; y++) for (let x = 8 - y; x <= 7 + y; x++) if (x >= 0) g[y][x] = (x + y) % 3 === 0 ? "w" : "P";
+      put(g, [[7, 0], [8, 0]], "Q");
+      face(g, { y: 8 });
+      put(g, [[1, 2], [14, 1], [0, 6], [15, 7]], "b"); put(g, [[2, 4], [13, 3]], "g"); put(g, [[14, 15], [1, 15]], "e");
+    },
+    moustache(g) {
+      // citron moustachu, très chic
+      body(g, lemonShape(), { base: "y", hi: "h", lo: "o" });
+      put(g, [[5, 6], [5, 7], [10, 6], [10, 7]], "k");
+      put(g, [[3, 8], [12, 8], [4, 9], [6, 9], [7, 9], [8, 9], [9, 9], [11, 9], [5, 10], [6, 10], [9, 10], [10, 10]], "k");
+      put(g, [[7, 12], [8, 12]], "P"); put(g, [[3, 11], [12, 11]], "m");
+      leaf(g, 9, 2);
+    },
+    amour(g) {
+      // citron amoureux : yeux en cœur
+      body(g, lemonShape(), { base: "y", hi: "h", lo: "o" });
+      [5, 10].forEach(ex => put(g, [[ex - 1, 6], [ex + 1, 6], [ex - 1, 7], [ex, 7], [ex + 1, 7], [ex, 8]], "e"));
+      put(g, [[6, 10], [9, 10], [7, 11], [8, 11]], "k"); put(g, [[3, 9], [12, 9]], "m");
+      put(g, [[12, 0], [14, 0], [12, 1], [13, 1], [14, 1], [13, 2]], "e");
+      leaf(g, 6, 2, true);
+    },
+    ninja(g) {
+      // citron ninja : bandeau rouge et cagoule
+      body(g, lemonShape(), { base: "y", hi: "h", lo: "o" });
+      for (let y = 5; y <= 9; y++) for (let x = 0; x < N; x++) if (g[y][x] && g[y][x] !== "k" && !(y === 7 && x >= 3 && x <= 12)) g[y][x] = y === 5 ? "e" : "k";
+      for (let x = 3; x <= 12; x++) put(g, [[x, 7]], "w");
+      put(g, [[2, 7], [13, 7]], "k"); put(g, [[6, 7], [9, 7]], "k");
+      put(g, [[14, 5], [15, 4], [15, 6]], "e");
+    },
+    zombie(g) {
+      // citron zombie : un œil en croix, la bouche recousue
+      body(g, lemonShape(), { base: "z", hi: "x", lo: "Y" });
+      put(g, [[4, 6], [6, 6], [5, 7], [4, 8], [6, 8]], "k");
+      put(g, [[10, 6], [10, 7], [10, 8], [11, 7]], "k");
+      for (let x = 5; x <= 10; x++) put(g, [[x, 11]], "k");
+      put(g, [[6, 10], [6, 12], [9, 10], [9, 12]], "k");
+      put(g, [[12, 4], [3, 12]], "Y");
+      put(g, [[7, 2], [8, 1]], "k");
+    },
+    bulles(g) {
+      // citron pétillant : il sort tout juste du champagne
+      body(g, lemonShape(6.2, 5, 9.4), { base: "y", hi: "h", lo: "o" });
+      put(g, [[3, 7], [11, 12], [12, 7], [6, 12]], "h");
+      face(g, { y: 8, wink: true });
+      put(g, [[3, 2], [6, 0], [10, 1], [13, 3], [8, 3]], "i"); put(g, [[2, 1], [11, 0], [14, 2]], "b"); put(g, [[5, 2], [12, 1]], "w");
+    },
+    fantome(g) {
+      // citron fantôme : comme le fantôme du n°1 dans le jeu
+      body(g, (x, y) => (inEllipse(x, y, 7.5, 7, 6, 5.6) && y <= 8) || (y >= 8 && y <= 13 && x >= 2 && x <= 13 && !(y === 13 && x % 3 === 1)),
+        { base: "w", hi: "w", lo: "s", cy: 7 });
+      put(g, [[5, 6], [5, 7], [6, 6], [6, 7], [9, 6], [9, 7], [10, 6], [10, 7]], "k");
+      put(g, [[7, 10], [8, 10], [7, 11], [8, 11]], "k"); put(g, [[4, 9], [11, 9]], "m");
+      put(g, [[7, 0], [8, 0]], "y");
+    },
+    couronne(g) {
+      // roi du citron : couronne dorée à joyaux
+      body(g, lemonShape(6.2, 4.8, 9.6), { base: "y", hi: "h", lo: "o" });
+      for (let x = 3; x <= 12; x++) put(g, [[x, 4], [x, 3]], "Q");
+      put(g, [[3, 2], [3, 1], [6, 2], [7, 1], [7, 0], [8, 1], [8, 0], [9, 2], [12, 2], [12, 1]], "Q");
+      put(g, [[5, 3], [10, 3]], "e"); put(g, [[7, 3], [8, 3]], "b"); put(g, [[3, 4], [12, 4]], "Z");
+      face(g, { y: 8 });
     }
   };
 
@@ -206,11 +272,19 @@
     { id: "givre", name: "Citron givré" },
     { id: "pirate", name: "Citron pirate" },
     { id: "sorbet", name: "Sorbet citron" },
+    { id: "fete", name: "Citron fêtard" },
+    { id: "moustache", name: "Citron moustachu" },
+    { id: "amour", name: "Citron amoureux" },
+    { id: "ninja", name: "Citron ninja" },
+    { id: "zombie", name: "Citron zombie" },
+    { id: "bulles", name: "Citron pétillant" },
     // à débloquer avec les points gagnés au total, partie après partie
     { id: "casque", name: "Citron DJ", unlock: 300 },
+    { id: "fantome", name: "Citron fantôme", unlock: 600 },
     { id: "smoking", name: "Sur son 31", unlock: 1000 },
     { id: "cosmique", name: "Citron cosmique", unlock: 2500 },
     { id: "or", name: "Citron en or", unlock: 5000 },
+    { id: "couronne", name: "Roi du citron", unlock: 7500 },
     { id: "licorne", name: "Citron licorne", unlock: 10000 }
   ];
   const cache = {};

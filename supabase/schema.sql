@@ -289,9 +289,7 @@ end $$;
 -- ---------------------------------------------------------------------
 -- Avatars autorisés (les 9 d'origine + 8 nouveaux)
 alter table public.scores drop constraint if exists scores_avatar_ok;
-alter table public.scores add constraint scores_avatar_ok check (avatar in (
-  'classique','vert','meyer','rose','yuzu','caviar','bouddha','rondelle','disco',
-  'givre','pirate','sorbet','casque','smoking','cosmique','or','licorne'));
+alter table public.scores add constraint scores_avatar_ok check (avatar ~ '^[a-z0-9]{2,16}$');
 
 -- Fantôme : la partie record de chaque joueur (position du verre + score dans le temps)
 alter table public.scores add column if not exists trace text;
@@ -318,8 +316,7 @@ create policy "orga supprime les defis" on public.daily_scores for delete to aut
 grant select, delete on public.daily_scores to authenticated;
 
 create or replace function public._avatar_ok(a text) returns boolean language sql immutable as $$
-  select a in ('classique','vert','meyer','rose','yuzu','caviar','bouddha','rondelle','disco',
-               'givre','pirate','sorbet','casque','smoking','cosmique','or','licorne');
+  select a ~ '^[a-z0-9]{2,16}$';
 $$;
 create or replace function public._paris_day() returns date language sql stable as $$
   select (now() at time zone 'Europe/Paris')::date;
@@ -356,6 +353,7 @@ begin
         trace = case when excluded.score > scores.score and excluded.trace is not null then excluded.trace else scores.trace end,
         score = greatest(scores.score, excluded.score),
         updated_at = now();
+  update daily_scores set name = v_name, avatar = p_avatar where player = p_player and day = _paris_day();
 end $$;
 
 -- Score du défi du jour (le jour est celui de Paris, calculé par la base)

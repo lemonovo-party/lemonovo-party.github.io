@@ -711,6 +711,9 @@
     const AV = window.LemonAvatars;
     const cleanName = v => String(v || "").replace(/[<>\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
     const playerName = () => cleanName(lsGet("lemonovo-name") || myReg()?.firstName || lsGet("lemonovo-ini")) || "Citron";
+    // il faut un prénom pour jouer : pas de « Citron » anonyme au classement
+    const hasName = () => !!cleanName(lsGet("lemonovo-name"));
+    let named = hasName(), playAfterName = false;
     const playerAvatar = () => { const a = lsGet("lemonovo-avatar"); return AV && AV.valid(a) && !(AV.unlockAt(a) > +(lsGet("lemonovo-total") || 0)) ? a : "classique"; };
     const iniOf = n => n.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "CIT";
     // nom court pour l'écran de la console (police pixel : sans accents, 5 lettres)
@@ -773,10 +776,10 @@
     const traceStr = () => JSON.stringify({ v: 1, p: tr.p, s: tr.s.join(",") });
     async function pushScore(sc, trace) {
       const name = playerName(), base = { p_player: PLAYER, p_name: name, p_avatar: playerAvatar(), p_score: sc, p_token: token || null };
-      if (trace) { try { await rpc("submit_player_score", { ...base, p_trace: trace }); return; } catch {} }
+      if (trace) { try { await rpc("submit_player_score", { ...base, p_trace: trace }); return true; } catch {} }
       // p_token relie le score à la réservation de ce téléphone : c'est ce qui permet de remettre l'entrée offerte au gagnant
-      try { await rpc("submit_player_score", { p_player: PLAYER, p_name: name, p_avatar: playerAvatar(), p_score: sc, p_token: token || null }); }
-      catch { await rpc("submit_score", { p_player: PLAYER, p_initials: iniOf(name), p_score: sc }); } // base pas encore mise à jour
+      try { await rpc("submit_player_score", base); return true; }
+      catch { await rpc("submit_score", { p_player: PLAYER, p_initials: iniOf(name), p_score: sc }); return false; } // base pas encore mise à jour : le citron n'est pas enregistré
     }
 
     /* chip-tune */
@@ -1179,7 +1182,7 @@
         g.fillStyle = C.ink; g.fillRect(W / 2 + 34, 44, 3, 2); g.fillRect(W / 2 + 36, 43, 2, 1);
         const bob = Math.round(Math.sin(frame / 14) * 2);
         g.drawImage(S_.lemon, W / 2 - 13, 68 + bob, 26, 16);
-        if (frame % 50 < 32) text("A : JOUER", W / 2, 92);
+        if (frame % 50 < 32) text(named ? "A : JOUER" : "A : TON PRENOM", W / 2, 92);
         if (mode === "daily") { if (frame % 40 < 30) tiny("DEFI DU JOUR · " + parisDay().slice(8, 10) + "/" + parisDay().slice(5, 7), W / 2, 103, C.ink); }
         else tiny("MAJ 3.0 · PARTIE LIBRE", W / 2, 103, C.mid);
       } else if (page === 2) {
@@ -1189,7 +1192,7 @@
         rows.forEach(([k, t], i) => { const s = S_[k], y = 32 + i * 17; g.drawImage(s, 30 - Math.round(s.width / 2), y + 6 - Math.round(s.height / 2)); text(t, 46, y + 2, 8, "left"); });
         text("MINUIT :", W / 2, 84, 8, "center");
         text("VIES INFINIES", W / 2, 95, 8, "center", C.mid);
-        if (frame % 50 < 32) text("A : JOUER", W / 2, 106, 8, "center", C.mid);
+        if (frame % 50 < 32) text(named ? "A : JOUER" : "A : TON PRENOM", W / 2, 106, 8, "center", C.mid);
       } else {
         box(8, 8, W - 16, 110);
         text("LE MENU", W / 2, 15);
@@ -1199,7 +1202,7 @@
           g.drawImage(s, 30 - Math.round(s.width / 2), y + 4 - Math.round(s.height / 2) + 2);
           text(t, 46, y + 2, 8, "left");
         });
-        if (frame % 50 < 32) text("A : JOUER", W / 2, 106, 8, "center", C.mid);
+        if (frame % 50 < 32) text(named ? "A : JOUER" : "A : TON PRENOM", W / 2, 106, 8, "center", C.mid);
       }
       text("RECORD " + String(best()).padStart(5, "0"), W / 2, 128, 8, "center", C.mid);
     }
@@ -1246,7 +1249,11 @@
     (document.fonts?.load ? document.fonts.load('8px "Press Start 2P"') : Promise.resolve()).catch(() => {}).then(() => { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); draw(1); });
 
     /* controls */
-    const pressA = () => { if (st === "title" || (st === "over" && overT > 45)) start(); };
+    const pressA = () => {
+      if (!(st === "title" || (st === "over" && overT > 45))) return;
+      if (!named) { playAfterName = true; openProfile("play"); toast("Avant de jouer, mets ton prénom 🍋"); buzz(20); return; }
+      start();
+    };
     const hold = (btn, k) => {
       const on = e => { e.preventDefault(); keys[k] = true; target = null; btn.classList.add("down"); buzz(5); };
       const off = () => { keys[k] = false; btn.classList.remove("down"); };
@@ -1388,23 +1395,36 @@
       $("#hof-av-name").textContent = AV ? AV.label(id) : "";
     }
     function openProfile(afterRecord) {
-      $("#hof-form-title").textContent = afterRecord ? "Nouveau record enregistré ! Mets ton prénom et choisis ton citron" : "Ton joueur : ton prénom et ton citron";
+      $("#hof-form-title").textContent = afterRecord === "play" ? "Avant de jouer : ton prénom (obligatoire) et ton citron"
+        : afterRecord ? "Nouveau record enregistré ! Mets ton prénom et choisis ton citron" : "Ton joueur : ton prénom et ton citron";
+      if (afterRecord === "play") afterRecord = false;
       $("#hof-name").value = lsGet("lemonovo-name") || cleanName(myReg()?.firstName) || "";
       choose(playerAvatar());
       const f = $("#hof-form"); f.hidden = false;
       if (!afterRecord) { f.scrollIntoView({ behavior: "smooth", block: "nearest" }); setTimeout(() => $("#hof-name").focus({ preventScroll: true }), 350); }
     }
-    $("#hof-cancel").addEventListener("click", () => { $("#hof-form").hidden = true; });
+    $("#hof-cancel").addEventListener("click", () => { $("#hof-form").hidden = true; playAfterName = false; });
     $("#hof-form").addEventListener("submit", async e => {
       e.preventDefault();
       const name = cleanName($("#hof-name").value);
       if (!name) { toast("Mets ton prénom"); $("#hof-name").focus(); return; }
-      lsSet("lemonovo-name", name); lsSet("lemonovo-avatar", pick);
+      lsSet("lemonovo-name", name); lsSet("lemonovo-avatar", pick); named = true;
       $("#hof-form").hidden = true;
+      if (playAfterName) {
+        // on remonte au jeu et la partie démarre
+        playAfterName = false; toast(`C’est parti, ${name} !`);
+        const ob = best(); if (sb && ob > 0) pushScore(ob).then(loadBoard).catch(renderHof); else renderHof();
+        $("#game").scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => { if (st !== "play") start(); }, 650);
+        return;
+      }
       FX.at($("#hof-form").parentElement, { n: 50, kind: "party", power: 1.1 }); buzz([10, 40, 10]);
       const b = best();
       if (sb && b > 0) {
-        try { await pushScore(b); await loadBoard(); toast("Gravé au Hall of fame !"); }
+        try {
+          const ok = await pushScore(b); await loadBoard();
+          toast(ok ? "C’est enregistré : nouveau citron au Hall of fame !" : "Prénom gardé, mais ce citron n’est pas encore accepté par le classement (mise à jour en cours)");
+        }
         catch { renderHof(); toast("Impossible d’enregistrer, réessaie"); }
       } else { renderHof(); toast("C’est noté ! Joue une partie pour entrer au Hall of fame"); }
     });

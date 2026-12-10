@@ -457,7 +457,8 @@ html.gated .jpill{display:none}
 /* Hall of fame : avatars citrons */
 .av{display:inline-block;flex:none;line-height:0}
 .av svg{display:block;width:100%;height:100%}
-.av-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:300px}
+.av-pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:340px}
+.av-pick .av-opt{padding:4px;border-radius:10px}
 .av-opt{appearance:none;aspect-ratio:1;border:1.5px solid var(--line);border-radius:12px;background:var(--shell-dark);padding:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1),border-color .15s,background .15s}
 .av-opt svg{display:block;width:100%;height:100%}
 .av-opt:hover{transform:translateY(-2px) rotate(-4deg);border-color:var(--yellow)}
