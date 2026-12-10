@@ -719,7 +719,7 @@
     const playerAvatar = () => { const a = lsGet("lemonovo-avatar"); return AV && AV.valid(a) && !(AV.unlockAt(a) > +(lsGet("lemonovo-total") || 0)) ? a : "classique"; };
     const iniOf = n => n.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "CIT";
     // nom court pour l'écran de la console (police pixel : sans accents, 5 lettres)
-    const shortName = h => (nameOf(h).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ")[0] || "???").slice(0, 5);
+    const shortName = h => (nameOf(h).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ")[0] || "???").slice(0, 9);
     // après minuit, l'écran passe en mode nuit
     let isNight = false;
     const night = on => { isNight = !!on; };
@@ -925,7 +925,7 @@
         Snd.play("hurt"); loseLife(it.x, "PEPIN !");
       }
       if (score >= 500) trophy("p500"); if (score >= 1000) trophy("p1000");
-      if (ghost && !ghostBeaten && score > ghost.score) { ghostBeaten = true; trophy("fantome"); say("FANTOME BATTU !", ghost.name, 90); }
+      if (ghost && !ghostBeaten && score > ghost.score) { ghostBeaten = true; trophy("fantome"); say("FANTOME BATTU !", ghost.me ? "NOUVEAU RECORD" : ghost.name, 90); }
       // on dépasse les joueurs du Hall of fame un par un
       while (rivals.length && score > rivals[0].score) {
         const r = rivals.shift();
@@ -1025,16 +1025,19 @@
     /* drawing */
     function text(t, x, y, size = 8, align = "center", color = C.ink) { g.font = size + "px " + FONT; g.textAlign = align; g.textBaseline = "top"; g.fillStyle = color; g.fillText(t, x, y); }
     // mini police pixel 3x5 pour les messages pendant la partie (ils ne cachent plus le jeu)
-    const GLYPHS = { ">": "#...#...#.#.#..", "?": "##...#.#.....#.", A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", F: "####..##.#..#..", G: ".###..#.##.#.##", H: "#.##.#####.##.#", I: "###.#..#..#.###", J: "..#..#..##.#.#.", K: "#.##.###.#.##.#", L: "#..#..#..#..###", M: "#.########.##.#", N: "##.#.##.##.##.#", O: ".#.#.##.##.#.#.", P: "##.#.###.#..#..", Q: ".#.#.##.###..##", R: "##.#.###.#.##.#", S: ".###...#...###.", T: "###.#..#..#..#.", U: "#.##.##.##.####", V: "#.##.##.##.#.#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", Z: "###..#.#.#..###", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.", "!": ".#..#..#.....#.", "'": ".#..#..........", ":": "....#.....#....", "/": "..#..#.#.#..#..", "+": "....#.###.#....", "-": "......###......", ".": ".............#.", "\u00b0": ".#.#.#.#.......", "\u00b7": ".......#.......", x: "...#.#.#.#.#...", " ": "..............." };
+    const GLYPHS = { ">": "#...#...#.#.#..", "?": "##...#.#.....#.", A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", F: "####..##.#..#..", G: ".###..#.##.#.##", H: "#.##.#####.##.#", I: "###.#..#..#.###", J: "..#..#..##.#.#.", K: "#.##.###.#.##.#", L: "#..#..#..#..###", M: "#.########.##.#", N: "##.#.##.##.##.#", O: ".#.#.##.##.#.#.", P: "##.#.###.#..#..", Q: ".#.#.##.###..##", R: "##.#.###.#.##.#", S: ".###...#...###.", T: "###.#..#..#..#.", U: "#.##.##.##.####", V: "#.##.##.#.#..#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", Z: "###..#.#.#..###", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.", "!": ".#..#..#.....#.", "'": ".#..#..........", ":": "....#.....#....", "/": "..#..#.#.#..#..", "+": "....#.###.#....", "-": "......###......", ".": ".............#.", "\u00b0": ".#.#.#.#.......", "\u00b7": ".......#.......", x: "...#.#.#.#.#...", " ": "..............." };
+    // M et W en 5 pixels de large : en 3 pixels on les confond avec N et U
+    const WIDE = { M: "#...###.###.#.##...##...#", W: "#...##...##.#.###.###...#" };
     function tiny(t, x, y, color = C.ink, align = "center", sc = 1) {
       const str = String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/X(?=\d)/g, "x");
-      const w = str.length * 4 * sc - sc;
+      const cols = ch => WIDE[ch] ? 5 : 3;
+      const w = [...str].reduce((n, ch) => n + (cols(ch) + 1) * sc, 0) - sc;
       let cx = Math.round(align === "center" ? x - w / 2 : align === "right" ? x - w : x);
       g.fillStyle = color;
       for (const ch of str) {
-        const gl = GLYPHS[ch] || GLYPHS[" "];
-        for (let i = 0; i < 15; i++) if (gl[i] === "#") g.fillRect(cx + (i % 3) * sc, Math.round(y) + Math.floor(i / 3) * sc, sc, sc);
-        cx += 4 * sc;
+        const n = cols(ch), gl = WIDE[ch] || GLYPHS[ch] || GLYPHS[" "];
+        for (let i = 0; i < n * 5; i++) if (gl[i] === "#") g.fillRect(cx + (i % n) * sc, Math.round(y) + Math.floor(i / n) * sc, sc, sc);
+        cx += (n + 1) * sc;
       }
       return w;
     }
@@ -1114,7 +1117,11 @@
       if (i >= ghost.p.length) return;
       const gx = (ghost.p.charCodeAt(i) - 40) * 2;
       g.save(); g.globalAlpha = .28; drawCoupe(gx, GY, 0, true); g.restore();
-      g.globalAlpha = .5; tiny(ghost.name, gx, GY - 8, C.ink); g.globalAlpha = 1;
+      // le nom au-dessus du fantôme seulement au début, pour comprendre qui c'est
+      if (playT < 5) {
+        const lab = ghost.me ? "TON FANTOME" : "FANTOME DE " + ghost.name, hw = ([...lab].length + 2) * 2;
+        g.globalAlpha = .55; tiny(lab, Math.max(hw + 1, Math.min(W - hw - 1, gx)), GY - 8, C.ink); g.globalAlpha = 1;
+      }
     }
     const ghostScore = () => { if (!ghost) return 0; const i = Math.floor(playT); return i < ghost.s.length ? ghost.s[i] : ghost.score; };
     function drawGlass() {
@@ -1153,7 +1160,7 @@
       // ligne du bas : bonus en cours, sinon le prochain joueur à dépasser
       const status = inv > 0 ? "INVINCIBLE" : magnet > 0 ? "AIMANT" : slowmo > 0 ? "FRAIS" : midnight && midnight.phase === "rain" ? midnight.caught + "/12" : null;
       if (status) { if (frame % 20 < 14) tiny(status, W / 2, H - 6, C.mid); }
-      else if (ghost) { const d = score - ghostScore(); tiny(ghost.name + " " + (d >= 0 ? "+" : "") + d, W / 2, H - 6, d >= 0 ? K.V : K.P); }
+      else if (ghost) { const d = score - ghostScore(); tiny((ghost.me ? "TON FANTOME" : "FANTOME DE " + ghost.name) + " : " + (d >= 0 ? "+" : "") + d, W / 2, H - 6, d >= 0 ? K.V : K.P); }
       else if (rivals.length) tiny("> " + rivals[0].name + " " + rivals[0].score, W / 2, H - 6, C.mid);
       g.drawImage(GLASSI, W - 18, H - 6); tiny(String(glasses), W - 3, H - 6, C.ink, "right");
       for (const s of splats) {
@@ -1470,7 +1477,7 @@
     }
     const parseGhost = (gh, isMe) => {
       if (!gh || !gh.trace) return null;
-      try { const t = JSON.parse(gh.trace); return { name: isMe ? "TOI" : shortName(gh), p: t.p || "", s: String(t.s || "").split(",").filter(Boolean).map(Number), score: gh.score }; } catch { return null; }
+      try { const t = JSON.parse(gh.trace); return { name: isMe ? "TOI" : shortName(gh), me: !!isMe, p: t.p || "", s: String(t.s || "").split(",").filter(Boolean).map(Number), score: gh.score }; } catch { return null; }
     };
     async function loadGhost(daily) {
       try {
